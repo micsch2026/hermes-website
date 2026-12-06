@@ -62,6 +62,14 @@ class TestBuildSupervisor(unittest.TestCase):
             ts = (now - timedelta(days=i)).isoformat(timespec="seconds")
             cj_lines.append(json.dumps({"ts_recorded": ts, "typ": "seed", "key": "k",
                                         "datum": "2026-10-04"}))
+        # rotation_fill: einer in der laufenden Woche, einer 10 Tage alt — der
+        # Wochenzaehler darf nur den frischen sehen (vorher zaehlte er alle).
+        cj_lines.append(json.dumps({
+            "ts_recorded": (now - timedelta(days=1)).isoformat(timespec="seconds"),
+            "typ": "rotation_fill", "key": "bot1:r3:932", "datum": "neu"}))
+        cj_lines.append(json.dumps({
+            "ts_recorded": (now - timedelta(days=10)).isoformat(timespec="seconds"),
+            "typ": "rotation_fill", "key": "bot2:r5:953", "datum": "alt"}))
         (self.sb / "change_journal.jsonl").write_text(
             "\n".join(cj_lines) + "\n", encoding="utf-8")
 
@@ -166,6 +174,8 @@ class TestBuildSupervisor(unittest.TestCase):
         self.assertEqual(ap["tiers"], 1)
         self.assertEqual(ap["retires"], 1)
         self.assertEqual(ap["watches"], 1)
+        self.assertEqual(ap["rotation_fills"], 1,
+                         "rotation_fills muss auf die laufende Woche filtern")
 
     def test_auto_releases_counts(self):
         d = self.build()
@@ -193,7 +203,7 @@ class TestBuildSupervisor(unittest.TestCase):
         act = d["activity"]
         self.assertEqual(len(act), 14)
         self.assertTrue(all(isinstance(x, int) for x in act))
-        self.assertEqual(sum(act), 3)
+        self.assertEqual(sum(act), 5)  # 3 seed + 2 rotation_fill (Fixture)
         self.assertTrue(self.out.exists())
         self.assertFalse((self.out.parent / (self.out.name + ".tmp")).exists())
 

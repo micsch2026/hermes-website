@@ -51,7 +51,8 @@ def _touch(path, age_s):
 # Fixture-Builder
 # ══════════════════════════════════════════════════════════════════════════════
 
-def make_fixture(base, with_empty_bot=True, feed_age_s=60.0, gates_active=False):
+def make_fixture(base, with_empty_bot=True, feed_age_s=60.0, gates_active=False,
+                 host_equity=50000):
     fx = os.path.join(base, "fx")
     sl = os.path.join(base, "sl")
     td = os.path.join(base, "td")
@@ -93,7 +94,7 @@ def make_fixture(base, with_empty_bot=True, feed_age_s=60.0, gates_active=False)
         "updated": iso_z(NOW_DT - timedelta(minutes=1))})
     # Slot-Host-Konto (kind=live im Registry-Fixture "99") — Echtgeld-KPI (14.10.)
     _w(os.path.join(fx, "data", "account_99_balance.json"),
-       {"balance": 50000, "money_digits": 2, "equity": 50000,
+       {"balance": 50000, "money_digits": 2, "equity": host_equity,
         "updated": iso_z(NOW_DT - timedelta(minutes=1))})
     # Slot-Host-Historie (v4, 16.10.2026) — zweite Kurve in den Kacheln
     _w(os.path.join(fx, "data", "account_99_balance_history.json"),
@@ -355,6 +356,16 @@ def main():
         assert kpis.get("n_live_hosts") == 1 and kpis.get("equity_live_hosts") == 500.0, \
             f"Host-KPIs falsch: {kpis.get('n_live_hosts')}/{kpis.get('equity_live_hosts')}"
 
+    def t_host_balance_fallback():
+        k = NULL_HOST_DOC["live"]["kpis"]
+        assert k.get("n_live_hosts") == 1 and k.get("equity_live_hosts") == 500.0, \
+            ("Host ohne equity muss Balance-Fallback nutzen, nicht verschwinden: "
+             f"{k.get('n_live_hosts')}/{k.get('equity_live_hosts')}")
+        assert k.get("equity_total") == 1485.1, \
+            f"Gesamtvermoegen ohne Host-Balance: {k.get('equity_total')} (erwartet 1485.1)"
+        assert any("ohne Equity" in str(f.get("title")) for f in NULL_HOST_DOC["findings"]), \
+            "Fallback muss als Finding sichtbar sein"
+
     def t_pnl_windows():
         b1 = DOCS["base"]["live"]["fleet"][0]
         b4 = DOCS["base"]["live"]["fleet"][1]
@@ -572,12 +583,16 @@ def main():
     GREEN_DOC = run_build(os.path.join(base, "v_green"), with_empty_bot=False)
     FEED_DOC = run_build(os.path.join(base, "v_feed"), with_empty_bot=False,
                          feed_age_s=1200.0)
+    # Slot-Host ohne equity (Anti-Fake-Gate: Spot stale): Balance muss als
+    # Fallback ins Gesamtvermoegen, nicht das ganze Konto verschwinden.
+    NULL_HOST_DOC = run_build(os.path.join(base, "v_nullhost"), host_equity=None)
 
     ALL_CHECKS = [
         ("schema+top-keys", t_schema),
         ("fleet-discovery", t_fleet),
         ("equity/balance-Skalierung", t_equity),
         ("live: Host-Konten-KPIs", t_live_hosts_kpis),
+        ("live: Host-Balance-Fallback", t_host_balance_fallback),
         ("PnL-Fenster 7/30d + daily", t_pnl_windows),
         ("is_live/dd_level/blocked/multi", t_is_live),
         ("shadow-kpis+mirror-exclusion", t_shadow_kpis),

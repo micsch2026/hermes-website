@@ -1517,13 +1517,21 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                              f"{os.path.relpath(bal_path, fx_root)} mtime-Alter "
                              f"{int(bal_age)}s > {THRESH_BALANCE_YELLOW_S}s")
 
-        # Risk-Findings je Bot
+        # Risk-Findings je Bot. Harte Sperre (block/disarm) = rot; eine
+        # Warnstufe ohne Sperre ist GELB — sonst meldet die Website "ROT:
+        # Risk-Level 3", waehrend das Briefing korrekt "Warnung, keine Sperre"
+        # schreibt (Semantik-Fix 06.12.2026).
         if rs_ok:
             level = dd_level if dd_level is not None else 0
-            if blocked or (level is not None and level >= THRESH_RISK_RED_LEVEL):
-                findings.add("red", "risk", f"{bot}: Risk-Level {level} / block={blocked}",
+            hard_block = bool(blocked) or bool(rs.get("disarm"))
+            if hard_block:
+                findings.add("red", "risk", f"{bot}: Risk-Level {level} / gesperrt",
                              str(rs.get("block_reason") or
                                  f"dd_pct={_round2(dd_pct)}, level={level}"))
+            elif level is not None and level >= THRESH_RISK_RED_LEVEL:
+                findings.add("yellow", "risk",
+                             f"{bot}: Warnstufe {level}, keine Sperre",
+                             f"dd_pct={_round2(dd_pct)}, block=false")
             elif level == THRESH_RISK_YELLOW_LEVEL:
                 findings.add("yellow", "risk", f"{bot}: Risk-Level 1 (Alert)",
                              f"dd_pct={_round2(dd_pct)}")
@@ -1584,6 +1592,8 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     # der Live-Bot-KPI bleibt bewusst Bots-only (gleiche Nuance wie /supervisor).
     n_live_hosts = 0
     hosts_eq = []
+    hosts_balance_fallback = []
+    _host_names = {}
     try:
         _rg, _e = _read_json(os.path.join(fx_root, "config", "deploy_registry.json"))
         for _aid, _ad in (((_rg or {}).get("accounts") or {}).items()
@@ -1591,13 +1601,29 @@ def build(root, fx_root, sl_root, trading_data, now=None):
             if not (isinstance(_ad, dict) and _ad.get("kind") == "live"):
                 continue
             n_live_hosts += 1
+            _host_names[_aid] = ", ".join(_ad.get("bots") or []) or f"Konto {_aid}"
             _bal, _eq, _age, _err = _load_balance_file(
                 os.path.join(fx_root, "data", f"account_{_aid}_balance.json"))
-            if _eq is not None:
-                hosts_eq.append(_eq)
+            # Anti-Fake-Gate der Fetcher laesst equity weg, wenn der Spot-Kurs
+            # stale ist (offene Position am Wochenende). Dann NICHT das ganze
+            # Konto aus dem Gesamtvermoegen fallen lassen, sondern den
+            # Kontostand als Fallback nehmen (gleiche Regel wie /supervisor).
+            _v = _eq if _eq is not None else _bal
+            if _v is not None:
+                hosts_eq.append(_v)
+                if _eq is None:
+                    hosts_balance_fallback.append(_aid)
     except Exception:
         pass
     equity_live_hosts = _round2(sum(hosts_eq)) if hosts_eq else None
+    if hosts_balance_fallback:
+        findings.add(
+            "yellow", "demo_live",
+            "Slot-Host ohne Equity: " + ", ".join(_host_names.get(a, a)
+                                                  for a in hosts_balance_fallback),
+            "Spot-Kurs stale (offene Position?) — Gesamtvermögen nutzt den "
+            "Kontostand als Fallback; Equity fehlt bis zum nächsten frischen Kurs.",
+            "api/overview/overview.json")
     if equity_live_hosts is not None and total_equity is not None:
         total_equity = _round2(total_equity + equity_live_hosts)
 

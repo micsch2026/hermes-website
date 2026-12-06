@@ -284,6 +284,23 @@ def main() -> int:
     except OSError:
         pass
     by_typ = Counter(str(e.get("typ")) for e in cj)
+    # Autonomie-Zaehler gelten fuer die LAUFENDE ISO-Woche (UTC), nicht fuer den
+    # ganzen Journal-Zeitraum: vorher zeigte W49 rotation_fills=73 (alle Eintraege
+    # seit 07.10.), waehrend in W49 real 3 Fills passierten.
+    _week_start = (NOW - timedelta(days=NOW.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+
+    def _in_current_week(e):
+        raw = str(e.get("ts_recorded") or "")
+        try:
+            t = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return t >= _week_start
+
+    by_typ_week = Counter(str(e.get("typ")) for e in cj if _in_current_week(e))
     recent = sorted(cj, key=lambda e: str(e.get("ts_recorded", "")))[-10:]
     applied_raw = _read_json(ap_path, {}) if ap_path else {}
 
@@ -447,7 +464,7 @@ def main() -> int:
         "tiers": len(applied_raw.get("tiers_added") or []),
         "retires": len(applied_raw.get("retires_applied") or []),
         "watches": len(applied_raw.get("watches_added") or []),
-        "rotation_fills": int(by_typ.get("rotation_fill", 0)),
+        "rotation_fills": int(by_typ_week.get("rotation_fill", 0)),
     }
     gate_items = []
     for mm in missions_active:
