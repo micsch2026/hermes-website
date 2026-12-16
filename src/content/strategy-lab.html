@@ -808,6 +808,37 @@ function showDetail(row) {
     }
     if (row.description) html += `<div style="color:var(--dim);font-size:0.8rem;margin-bottom:0.8rem">${row.description}</div>`;
 
+    // ── Passport (16.12.2026): Evidenz über Shadow/Demo/Live + Gates ──
+    if (row.passport) {
+      const pp = row.passport, pv = pp.venues || {}, pg = pp.gates || {};
+      const pStatus = String(pp.status || '?').toUpperCase();
+      let ph = '<div style="background:rgba(188,140,255,0.07);border:1px solid rgba(188,140,255,0.3);border-radius:8px;padding:0.65rem 0.8rem;margin-bottom:0.9rem">';
+      ph += '<div style="font-size:0.82rem;font-weight:700;margin-bottom:0.35rem">🛂 Passport · ' + esc(pStatus) + '</div>';
+      for (const v of ['shadow','demo','live']) {
+        const m = pv[v];
+        if (!m) continue;
+        ph += '<div style="font-size:0.75rem;line-height:1.5">'
+           + '<strong>' + v + '</strong>: n=' + (m.n ?? '—')
+           + ' · ' + (m.net_eur != null ? (m.net_eur >= 0 ? '+' : '') + m.net_eur + '€' : '—')
+           + ' · PF ' + (m.pf ?? '—') + ' · WR ' + (m.wr_pct ?? '—') + '%'
+           + ' · LCB95 ' + (m.lcb95_r ?? '—')
+           + (m.first ? ' · ' + esc(m.first) + '..' + esc(m.last || '—') : '')
+           + '</div>';
+      }
+      for (const g of ['demo_admission','live_promotion']) {
+        const x = pg[g] || {};
+        const r = (x.reasons || []).join('; ');
+        ph += '<div style="font-size:0.73rem;margin-top:0.2rem;color:' + (x.passed ? 'var(--green)' : 'var(--yellow)') + '">'
+           + (x.passed ? '✅ ' : '❌ ') + g + (r ? ' — ' + esc(r) : '') + '</div>';
+      }
+      if ((pp.current || []).length) {
+        ph += '<div style="font-size:0.72rem;color:var(--dim);margin-top:0.25rem">Slots: '
+           + pp.current.map(c => esc(c.bot + '/' + c.slot + ' (' + c.venue + ')')).join(' · ') + '</div>';
+      }
+      ph += '</div>';
+      html += ph;
+    }
+
     // ── Verständliche Strategie-Erklärung (Konzept, Stärken, Schwächen, Rolle) ──
     const de = row.desc || {};
     if (de.tag || de.was || de.gut || de.nicht || de.ergaenzt) {
@@ -1739,6 +1770,49 @@ function _executionParitySectionHtml(ep) {
 }
 
 // ── Shadow Dashboard ──
+function _renderDemoQueue(q) {
+  if (!q) return '';
+  const s = q.summary || {};
+  const rows = (q.queue || []).slice(0, 10);
+  const obs = q.observing || [];
+  let html = '<div class="rd-section-title">📋 Demo-Prioritätsqueue — Passport-Ansicht</div>';
+  html += '<div class="rd-card" style="margin-bottom:0.9rem;padding:0.55rem 0.9rem;border-left:3px solid var(--purple)">';
+  html += '<div style="font-size:0.75rem;color:var(--dim);display:flex;gap:0.35rem 0.8rem;flex-wrap:wrap">'
+       + '<strong style="color:var(--text)">' + (s.demo_ready || 0) + ' demo-ready</strong>'
+       + '<span>👀 ' + (s.observing || 0) + ' beobachten</span>'
+       + '<span>⛔ ' + (s.paused_demo || 0) + ' paused_demo</span>'
+       + '<span>🚫 ' + (s.blocked || 0) + ' Gate-fail</span>'
+       + (q.stale ? '<span style="color:var(--red)">⚫ Daten >24h alt</span>' : '')
+       + '<span>read-only · Platzierung über Precheck</span></div>';
+  if (rows.length) {
+    html += '<div style="overflow-x:auto;margin-top:0.45rem"><table class="sl4-table sl4-advisor">'
+         + '<thead><tr><th>#</th><th>Strategie</th><th>TF / Assets</th><th>Shadow</th><th>Demo</th><th>Gate</th></tr></thead><tbody>';
+    for (const e of rows) {
+      const sh = e.shadow || {}, de = e.demo || {};
+      const gate = e.demo_admission || {};
+      const gateTxt = gate.passed ? '✅ PASS' : '❌ ' + esc((gate.reasons || []).join('; '));
+      html += '<tr style="cursor:pointer" onclick="showDetailById(' + e.id + ')">'
+           + '<td><strong>' + e.rank + '</strong></td>'
+           + '<td><strong>#' + e.id + '</strong> <span style="color:var(--dim);font-size:0.72rem">' + esc((e.name || '').slice(0, 42)) + '</span></td>'
+           + '<td style="white-space:nowrap">' + esc(e.timeframe || '—') + ' · ' + esc((e.assets || []).join(', ')) + '</td>'
+           + '<td style="white-space:nowrap">n=' + (sh.n ?? '—') + ' · ' + (sh.net_eur != null ? (sh.net_eur >= 0 ? '+' : '') + sh.net_eur + '€' : '—') + ' · PF ' + (sh.pf ?? '—') + ' · LCB ' + (sh.lcb95_r ?? '—') + '</td>'
+           + '<td style="white-space:nowrap">' + (de.n != null ? 'n=' + de.n + ' · ' + (de.net_eur >= 0 ? '+' : '') + de.net_eur + '€' : '—') + '</td>'
+           + '<td style="white-space:nowrap;font-size:0.7rem">' + gateTxt + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+  } else {
+    html += '<div style="font-size:0.78rem;color:var(--dim);margin-top:0.35rem">Kein Kandidat mit Demo-Admission PASS. Neue Seed-Varianten nötig.</div>';
+  }
+  if (obs.length) {
+    html += '<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.74rem;color:var(--dim)">👀 Demo-Beobachtung (' + obs.length + ', Evidenz offen)</summary>'
+         + '<div style="font-size:0.73rem;color:var(--dim);line-height:1.5;margin-top:0.25rem">'
+         + obs.slice(0, 15).map(e => '#' + e.id + ' ' + esc((e.name || '').slice(0, 28)) + ' (n=' + ((e.demo || {}).n ?? 0) + ')').join(' · ')
+         + '</div></details>';
+  }
+  html += '</div>';
+  return html;
+}
+
 function renderShadowDashboard() {
   try {
   _destroyRdCharts();
@@ -1760,6 +1834,9 @@ function renderShadowDashboard() {
   });
   const sd = shadowData;
   let html = '';
+
+  // ── Demo-Prioritätsqueue + Passport (16.12.2026) ──
+  html += _renderDemoQueue(sd.demo_queue);
 
   // ── Belegungs-Empfehlungen: Entscheidungs-Sicht zuerst (29.10.2026) ──
   html += _renderAdvisorSection(sd.advisor,
