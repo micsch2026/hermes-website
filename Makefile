@@ -42,6 +42,10 @@ test:
 	  echo "== tests/verify_trade_focus.js"; \
 	  $(NODE) tests/verify_trade_focus.js || fail=1; \
 	fi; \
-	if [ $$fail -eq 0 ]; then echo "SITE TESTS OK"; else echo "SITE TESTS FAILED"; exit 1; fi
+		if [ -f tests/verify_lage_page.js ]; then \
+		  echo "== tests/verify_lage_page.js"; \
+		  $(NODE) tests/verify_lage_page.js || fail=1; \
+		fi; \
+		if [ $$fail -eq 0 ]; then echo "SITE TESTS OK"; else echo "SITE TESTS FAILED"; exit 1; fi
 
 .PHONY: test
