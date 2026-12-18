@@ -747,11 +747,11 @@
       }).join(' · ') + '</div>';
     }
     if (repair.length) {
-      html += '<div class="sv-cap">Repair: ' + repair.map(function (r) {
+      html += '<div class="sv-cap">Überarbeitung: ' + repair.map(function (r) {
         return '<b>#' + r.id + '</b> ' + esc((r.name || '').slice(0, 38));
-      }).join(' · ') + ' — max. 2 Varianten, Parent bleibt Benchmark.</div>';
+      }).join(' · ') + ' — höchstens 2 Varianten, das Original bleibt Vergleichsbasis.</div>';
     }
-    html += '<div class="sv-cap">B6 prüft nur den Eingang; der Shadow-Bestand bleibt unberührt.</div>';
+    html += '<div class="sv-cap">Die Qualitätsprüfung entscheidet nur über die Aufnahme; laufende Shadow-Strategien bleiben unberührt.</div>';
     $('sv-b6').innerHTML = html;
   }
 
@@ -766,7 +766,6 @@
     var liveSum = liveB.reduce(function (a, b) { return a + (b.balance || 0); }, 0);
     var highs = recs.items.filter(function (i) { return i.priority === 'high'; }).length;
     var typ = ch.by_typ || {};
-    var typTxt = Object.keys(typ).map(function (k) { return k + ' ' + typ[k]; }).join(' · ');
     var lastFill = rot.last_fill;
     var auto = d.autonomy || {};
     var applied = auto.applied || {};
@@ -781,23 +780,27 @@
       ' · Auto-Refresh 120 s';
 
     // ---- KPIs ----
+    var TYP_DE = { seed: 'Ideen', cluster: 'Cluster', tier: 'Einstufungen',
+                   rotation_fill: 'Platztausche', focus: 'Fokus', asset: 'Assets' };
+    var typTxt = Object.keys(typ).map(function (k) {
+      return (TYP_DE[k] || k) + ' ' + typ[k];
+    }).join(' · ');
     $('sv-kpis').innerHTML =
       '<div class="sv-card ' + (recs.n > 0 ? 'warn' : 'ok') + '">' +
         '<div class="sv-k">Offene Empfehlungen</div>' +
         '<div class="sv-v">' + (recs.n || 0) + '</div>' +
-        '<div class="sv-s">' + highs + ' high-priority · Advisor/Decay/Blockaden</div></div>' +
+        '<div class="sv-s">' + highs + ' dringend · aus Prüfung und Risiko</div></div>' +
       '<div class="sv-card ' + (rot.runs_7d > 0 ? 'ok' : 'warn') + '">' +
-        '<div class="sv-k">Rotation wirksam (7 d)</div>' +
+        '<div class="sv-k">Automatischer Platztausch (7 Tage)</div>' +
         '<div class="sv-v">' + (rot.runs_7d || 0) + ' Läufe</div>' +
-        '<div class="sv-s">' + (rot.fills_14d || 0) + ' Fills/14 d' +
-        (lastFill ? (' · letzter ' + esc(lastFill.bot) + '/' + esc(lastFill.slot) +
-                     ' #' + esc(lastFill.sid)) : '') + '</div></div>' +
+        '<div class="sv-s">' + (rot.fills_14d || 0) + ' Tausche in 14 Tagen' +
+        (lastFill ? (' · zuletzt ' + esc(lastFill.bot) + ' #' + esc(lastFill.sid)) : '') + '</div></div>' +
       '<div class="sv-card">' +
         '<div class="sv-k">Autonome Änderungen ' + esc(d.week) + '</div>' +
         '<div class="sv-v">' + (ch.total || 0) + '</div>' +
         '<div class="sv-s">' + esc(typTxt) + '</div></div>' +
       '<div class="sv-card ' + (demoPnl7 >= 0 ? 'ok' : 'err') + '">' +
-        '<div class="sv-k">Demo 7 d / Live-Stand</div>' +
+        '<div class="sv-k">Demo 7 Tage / Live-Stand</div>' +
         '<div class="sv-v ' + eurCls(demoPnl7) + '">' + fmtEur(demoPnl7) + '</div>' +
         '<div class="sv-s">Live: ' + fmtEur(liveSum).replace('+', '') + ' auf ' +
         liveB.length + ' Konten</div></div>';
@@ -810,17 +813,17 @@
     $('sv-autonomy-applied').innerHTML =
       '<div class="sv-k">Autonom umgesetzt ' + esc(auto.week || d.week) + '</div>' +
       '<div class="sv-v">' + appliedN + ' Änderungen</div>' +
-      '<div class="sv-s">Seeds ' + (applied.seeds || 0) + ' · Cluster ' + (applied.cluster_edits || 0) +
-      ' · Tiers ' + (applied.tiers || 0) +
-      ((applied.watches || 0) > 0 ? ' · Watches ' + applied.watches : '') +
-      ((applied.retires || 0) > 0 ? ' · Retires ' + applied.retires : '') +
-      ' · Fills ' + (applied.rotation_fills || 0) +
+      '<div class="sv-s">Ideen ' + (applied.seeds || 0) + ' · Cluster ' + (applied.cluster_edits || 0) +
+      ' · Einstufungen ' + (applied.tiers || 0) +
+      ((applied.watches || 0) > 0 ? ' · Beobachtungen ' + applied.watches : '') +
+      ((applied.retires || 0) > 0 ? ' · Entfernungen ' + applied.retires : '') +
+      ' · Tausche ' + (applied.rotation_fills || 0) +
       (((ar.gates || 0) + (ar.proposals || 0)) > 0
         ? ' · Auto-Freigaben ' + ((ar.gates || 0) + (ar.proposals || 0)) : '') + '</div>';
     $('sv-waiting-user').innerHTML =
       '<div class="sv-k">Wartet auf Michael</div>' +
       '<div class="sv-v">' + waitingN + '</div>' +
-      '<div class="sv-s">' + (wait.gates_open || 0) + ' Gates · ' +
+      '<div class="sv-s">' + (wait.gates_open || 0) + ' Entscheidungen · ' +
       (wait.proposals_open || 0) + ' Vorschläge</div>';
     $('sv-next-run').innerHTML =
       '<div class="sv-k">Nächster Board-Lauf</div>' +

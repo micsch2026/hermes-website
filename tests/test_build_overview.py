@@ -458,7 +458,7 @@ def main():
         titles = [f["title"] for f in doc["findings"]]
         assert doc["verdict"]["overall"]["status"] == "yellow" \
             and comp["risk"]["status"] == "yellow" \
-            and any("risk_state fehlt" in t for t in titles), \
+            and any("Risiko-Status fehlt" in t for t in titles), \
             f"yellow-Mapping falsch: overall={doc['verdict']['overall']['status']} risk={comp['risk']['status']} titles={titles}"
 
     def t_verdict_red():
@@ -603,7 +603,7 @@ def main():
         ("exposure-Klassen", t_exposure),
         ("corr-Matrix", t_corr),
         ("sources vollständigkeit", t_sources),
-        ("verdict YELLOW (risk_state fehlt)", t_verdict_yellow),
+        ("verdict YELLOW (Risiko-Status fehlt)", t_verdict_yellow),
         ("verdict RED (decay demote)", t_verdict_red),
         ("decay: ratio 28/56 + Zahlen-Fallback", t_decay_ratio_display),
         ("verdict GREEN (healthy)", t_verdict_green),

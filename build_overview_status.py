@@ -1174,8 +1174,9 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     sources.add("fx.deploy_registry", os.path.join(fx_root, "config", "deploy_registry.json"),
                 reg_age, "Deploy-Registry (bots, shadow_mapping)" if registry else reg_err)
     if registry is None:
-        src_finding("fx.deploy_registry", "demo_live", "Deploy-Registry fehlt/kaputt",
-                    f"{reg_err or 'missing'} — Fleet-Metadaten unvollständig",
+        src_finding("fx.deploy_registry", "demo_live",
+                    "Fleet-Konfiguration fehlt oder ist unlesbar",
+                    "Bots und Konten können nicht vollständig zugeordnet werden.",
                     "api/fx/dashboard.json")
 
     guards, guard_err = _read_json(os.path.join(fx_root, "config", "risk_guards.json"))
@@ -1183,8 +1184,9 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                 _mtime_age_s(os.path.join(fx_root, "config", "risk_guards.json"), now_dt),
                 "Risk-Guard-Schwellen (.defaults)" if guards else guard_err)
     if guards is None:
-        src_finding("fx.risk_guards", "risk", "risk_guards.json fehlt/kaputt",
-                    f"{guard_err or 'missing'} — Schwellen nicht lesbar (keine Hardcodes)")
+        src_finding("fx.risk_guards", "risk",
+                    "Risiko-Schwellen fehlen oder sind unlesbar",
+                    "Abstand und Sperre können nicht bewertet werden.")
     guard_defaults = guards.get("defaults") if isinstance(guards, dict) else None
     guard_defaults = guard_defaults if isinstance(guard_defaults, dict) else {}
     guard_l1 = _f(guard_defaults.get("l1_alert_pct"))
@@ -1195,8 +1197,9 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                 _mtime_age_s(os.path.join(fx_root, "config", "rotation_policy.json"), now_dt),
                 "Rotation-Policy (targets, challenge_days)" if policy else pol_err)
     if policy is None:
-        src_finding("fx.rotation_policy", "shadow", "rotation_policy.json fehlt/kaputt",
-                    f"{pol_err or 'missing'} — Slots/Challenges unvollständig")
+        src_finding("fx.rotation_policy", "shadow",
+                    "Rotations-Regeln fehlen oder sind unlesbar",
+                    "Strategieplätze und Herausforderungen sind unvollständig.")
 
     # Fokus je Bot (12.10.2026, User): Assetklasse aus der Rotations-Policy (SSOT) →
     # Anzeige-Label/Icon. Genutzt für fleet[].focus (Fleet-Matrix) — bot_class wird
@@ -1217,8 +1220,9 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                 _mtime_age_s(os.path.join(fx_root, "data", "rotation", "rotation_state.json"), now_dt),
                 "Rotation-State (holder, challenge)" if rot_state else rot_err)
     if rot_state is None:
-        src_finding("fx.rotation_state", "shadow", "rotation_state.json fehlt/kaputt",
-                    f"{rot_err or 'missing'} — Rotation-/Challenge-Daten null")
+        src_finding("fx.rotation_state", "shadow",
+                    "Slot-Status fehlt oder ist unlesbar",
+                    "Besetzung und laufende Prüfungen sind unbekannt.")
 
     shadow_path = os.path.join(fx_root, "data", "shadow", "shadow_trades.jsonl")
     shadow_rows = _shadow_rows(shadow_path)
@@ -1227,8 +1231,8 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                 _mtime_age_s(shadow_path, now_dt),
                 f"{len(shadow_rows)} Shadow-Rows" if shadow_file_ok else "missing")
     if not shadow_file_ok:
-        src_finding("fx.shadow_trades", "shadow", "shadow_trades.jsonl fehlt",
-                    "Shadow-Ranking/KPIs null", "api/portfolio.json")
+        src_finding("fx.shadow_trades", "shadow", "Shadow-Trade-Daten fehlen",
+                    "Ergebnisse und Rangliste sind unvollständig.", "api/portfolio.json")
 
     # ── Spots / Feed ──────────────────────────────────────────────────────
     spots_path = os.path.join(trading_data, "stream", "spots_all.json")
@@ -1509,13 +1513,15 @@ def build(root, fx_root, sl_root, trading_data, now=None):
         # Age-Findings je Bot (balance-source-Regel)
         if bal_age is not None:
             if bal_age > THRESH_BALANCE_RED_S:
-                findings.add("red", "demo_live", f"{bot}: Balance-Quelle {int(bal_age/3600)}h alt",
-                             f"{os.path.relpath(bal_path, fx_root)} mtime-Alter "
-                             f"{int(bal_age)}s > {THRESH_BALANCE_RED_S}s")
+                findings.add("red", "demo_live",
+                             f"{bot}: Kontostand {int(bal_age/3600)} h alt",
+                             f"Die Kontostand-Datei wurde seit "
+                             f"{int(bal_age/3600)} Stunden nicht aktualisiert.")
             elif bal_age > THRESH_BALANCE_YELLOW_S:
-                findings.add("yellow", "demo_live", f"{bot}: Balance-Quelle {int(bal_age/60)}min alt",
-                             f"{os.path.relpath(bal_path, fx_root)} mtime-Alter "
-                             f"{int(bal_age)}s > {THRESH_BALANCE_YELLOW_S}s")
+                findings.add("yellow", "demo_live",
+                             f"{bot}: Kontostand {int(bal_age/60)} min alt",
+                             f"Die Kontostand-Datei wurde seit "
+                             f"{int(bal_age/60)} Minuten nicht aktualisiert.")
 
         # Risk-Findings je Bot. Harte Sperre (block/disarm) = rot; eine
         # Warnstufe ohne Sperre ist GELB — sonst meldet die Website "ROT:
@@ -1562,8 +1568,8 @@ def build(root, fx_root, sl_root, trading_data, now=None):
         broken=bool(rs_missing_bots))
     if bots and rs_missing_bots:
         src_finding("fx.risk_states", "risk",
-                    "risk_state fehlt für " + ",".join(rs_missing_bots),
-                    "dd_level/blocked → null/false (Konsens-Regel)")
+                    "Risiko-Status fehlt für " + ", ".join(rs_missing_bots),
+                    "Abstand und Sperre dieser Bots sind unbekannt.")
 
     sources.add(
         "fx.trades", os.path.join(fx_root, "data", "bot*_trades.jsonl"),
@@ -1764,16 +1770,18 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     sources.add("overview.decay", decay_path, decay_age,
                 "decay_monitor_v1" if decay else "Subprozess fehlgeschlagen / kein Output")
     if decay is None:
-        src_finding("overview.decay", "shadow", "Decay-Report fehlt/stale",
-                    f"decay_monitor.py exit!=0/timeout — {decay_path} unlesbar")
+        src_finding("overview.decay", "shadow",
+                    "Verschleiß-Prüfung fehlt oder ist veraltet",
+                    "Strategie-Urteile (stabil/beobachten/herabstufen) fehlen.")
 
     tca = run_tca_report(fx_root, tca_path, now_epoch=now_epoch)
     tca_age = _mtime_age_s(tca_path, now_dt)
     sources.add("overview.tca", tca_path, tca_age,
                 "tca_report_v1" if tca else "Subprozess fehlgeschlagen / kein Output")
     if tca is None:
-        src_finding("overview.tca", "demo_live", "TCA-Report fehlt/stale",
-                    f"tca_report.py exit!=0/timeout — {tca_path} unlesbar")
+        src_finding("overview.tca", "demo_live",
+                    "Ausführungsdaten fehlen oder sind veraltet",
+                    "Abweichung zwischen Signal und Ausführung ist unbekannt.")
 
     # decay-Auswertung: Feldnamen aus ECHTEM Lauf (decay_monitor_v1):
     # bots[]{bot,sid,role,is_live,account_id,live,sim,ratio,status,status_label,reasons},
@@ -1874,8 +1882,8 @@ def build(root, fx_root, sl_root, trading_data, now=None):
                                    "days": days})
                 if days is not None and days >= THRESH_CHALLENGE_INFO_DAYS:
                     findings.add("info", "shadow",
-                                 f"Challenge {bot}/{rid} läuft seit {days} Tagen",
-                                 f"sid {ch_sid}, started {ch.get('started')}")
+                                 f"Prüfling #{ch_sid} ({bot}) wartet seit {days} Tagen",
+                                 f"Läuft im Shadow-Test; Start {str(ch.get('started') or '—')[:10]}.")
             else:
                 rotation.append({"bot": bot, "slot_id": rid, "sid": None,
                                  "holder": False, "state": "open"})
@@ -1963,23 +1971,22 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     w_age = worker_out["age_s"]
     if w_status is None or str(w_status).lower() not in WORKER_RUNNING_STATES \
             or (w_age is not None and w_age > THRESH_WORKER_STALE_S):
-        findings.add("yellow", "lab", "Lab-Worker läuft nicht / Status stale",
-                     f"status={w_status}, age_s={w_age}, "
-                     f"erwartet ∈ {sorted(WORKER_RUNNING_STATES)}, "
-                     f"age ≤ {THRESH_WORKER_STALE_S}s")
+        findings.add("yellow", "lab",
+                     "Strategie-Fabrik läuft nicht oder meldet sich nicht",
+                     f"Zuletzt gemeldet: {w_status or 'unbekannt'}; "
+                     f"Meldung {int(w_age) if w_age is not None else '?'} Sekunden alt.")
 
     # ── Feed-Findings ─────────────────────────────────────────────────────
     mkt_open = market_open(now_dt)
     if feed_age is not None:
         if feed_age > THRESH_FEED_RED_S:
             findings.add("red" if mkt_open else "yellow",
-                         "data", f"Spot-Feed {int(feed_age/60)}min alt",
-                         f"neuester Spot-Timestamp {int(feed_age)}s zurück "
-                         f"(Threshold red={THRESH_FEED_RED_S}s, market_open={mkt_open})")
+                         "data", f"Kursdaten {int(feed_age/60)} min alt",
+                         f"Neuester Kurs ist {int(feed_age)} Sekunden alt "
+                         f"(Markt {'offen' if mkt_open else 'geschlossen'}).")
         elif feed_age > THRESH_FEED_YELLOW_S:
-            findings.add("yellow", "data", f"Spot-Feed {int(feed_age/60)}min alt",
-                         f"neuester Spot-Timestamp {int(feed_age)}s zurück "
-                         f"(Threshold yellow={THRESH_FEED_YELLOW_S}s)")
+            findings.add("yellow", "data", f"Kursdaten {int(feed_age/60)} min alt",
+                         f"Neuester Kurs ist {int(feed_age)} Sekunden alt.")
 
     # ── Verdict ───────────────────────────────────────────────────────────
     components = {}
