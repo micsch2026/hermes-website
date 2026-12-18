@@ -114,6 +114,9 @@ setTimeout(() => {
     dec.indexOf('data-topic="' + FIX_L.decisions[0].topic + '"') >= 0 &&
     dec.indexOf(FIX_L.decisions[0].topic + ': A') >= 0);
   check('(c) Entscheidung: Themen-ID sichtbar', dec.indexOf('Thema ' + FIX_L.decisions[0].topic) >= 0);
+  check('(c) Entscheidung: Ueberlegungen sichtbar',
+    dec.indexOf('lg-cons') >= 0 && dec.indexOf('Überlegungen') >= 0 &&
+    dec.indexOf('Achtung Risiko') >= 0 && dec.indexOf('Gegenlicht') >= 0);
 
   const auto = byId.get('lage-auto').innerHTML;
   check('(d) Automatik: Demo-Platz besetzt', auto.indexOf('Platz neu besetzt') >= 0);

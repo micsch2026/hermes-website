@@ -83,6 +83,8 @@ def main():
           "if (_vis && _vis.clientWidth === 0) return;" in raw)
     check("Themen-ID-Chip + Kopieren im Inline-JS",
           "lg-topic" in raw and "navigator.clipboard.writeText(t)" in raw)
+    check("Ueberlegungen-Block im Inline-JS/CSS",
+          "lg-cons" in raw and "d.considerations" in raw)
 
     nav = json.loads(NAV.read_text(encoding="utf-8"))
     first = (nav.get("links") or [{}])[0]

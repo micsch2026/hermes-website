@@ -89,12 +89,19 @@ def main():
     }}
     decay = {"bots": [
         {"bot": "bot9", "sid": 751, "status": "tableau", "is_live": True,
-         "live": {"56": {"n": 21, "net_sum": -16.78, "pf": 0.6181}}},
+         "live": {"56": {"n": 21, "net_sum": -16.78, "pf": 0.6181},
+                  "28": {"n": 13, "net_sum": 1.88, "pf": 1.0876}}},
         {"bot": "bot1", "sid": 708, "status": "demote", "is_live": False,
          "live": {"28": {"n": 10, "net_sum": -4.15, "pf": 0.84}}},
     ]}
     shadow_state = {"start_date": {"835": recent, "975": recent, "422": old}}
     rotation = [
+        {"ts": recent, "run_id": "r1", "action": "would_swap", "bot": "bot9", "slot_id": "s751_9",
+         "holder_before": 751, "holder_after_would": 1088,
+         "candidate": {"strategy_id": 1088, "score": 4.9672, "eur_per_trade": 6.6229, "n_class": 24}},
+        {"ts": recent, "run_id": "r1", "action": "apply_refused", "reason": "user_gate", "bot": "bot9",
+         "slot_id": "s751_9", "holder_before": 751, "holder_after": 1088, "risk_pct": 2.0,
+         "risk_source": "tree"},
         {"ts": recent, "action": "applied", "bot": "bot3", "slot_id": "srot"},
         {"ts": recent, "action": "demote", "bot": "bot5", "slot_id": "irot"},
         {"ts": recent, "action": "challenge_start", "bot": "bot5", "slot_id": "i4"},
@@ -113,6 +120,19 @@ def main():
     _wl(os.path.join(td, "rotation.jsonl"), rotation)
     _w(os.path.join(td, "applied_2026-W51.json"), applied)
 
+    # FX-Konfig + Shadow-Trades fuer die Ueberlegungen der Live-Swap-Karte
+    fxcfg = os.path.join(td, "fxcfg")
+    os.makedirs(fxcfg, exist_ok=True)
+    with open(os.path.join(fxcfg, "bot9_multi.toml"), "w", encoding="utf-8") as fh:
+        fh.write('[[slots]]\nid = "s751_9"\nstrategy_id = 751\nrisk_pct = 0.5\n'
+                 'assets = ["AUDCAD", "EURAUD", "GBPAUD", "GBPUSD"]\n')
+    _w(os.path.join(fxcfg, "deploy_registry.json"), {"bots": {"bot9": {"account_id": 1, "is_live": True}}})
+    _w(os.path.join(fxcfg, "lab1088_tree.json"), {"risk_pct": 2.0, "timeframe": "1h",
+                                                  "pairs": ["AUDJPY", "EURJPY"]})
+    sh = [{"strategy_id": 1088, "net_pnl": v, "risk_eur": 10.0}
+          for v in ([42.95, 41.96, 41.27] + [5.0] * 6 + [2.77] + [0.0] * 14)]
+    _wl(os.path.join(td, "shadow_trades.jsonl"), sh)
+
     os.environ["OVERVIEW_JSON"] = os.path.join(td, "overview.json")
     os.environ["SUPERVISOR_JSON"] = os.path.join(td, "supervisor.json")
     os.environ["DECISIONS_LEDGER"] = os.path.join(td, "ledger.json")
@@ -121,6 +141,8 @@ def main():
     os.environ["SHADOW_SELECTED"] = os.path.join(td, "selected.json")
     os.environ["ROTATION_LOG"] = os.path.join(td, "rotation.jsonl")
     os.environ["SB_DIR"] = td
+    os.environ["FX_CONFIG_DIR"] = os.path.join(td, "fxcfg")
+    os.environ["SHADOW_TRADES"] = os.path.join(td, "shadow_trades.jsonl")
     os.environ["LAGE_OUT"] = os.path.join(td, "lage.json")
 
     sys.modules.pop("build_lage_status", None)
@@ -144,6 +166,16 @@ def main():
     check("Antwort-Hinweis nennt die Themen-ID",
           ("„%s: A“" % d.get("topic")) in (d.get("answer_hint") or "")
           and ("„%s: B“" % d.get("topic")) in (d.get("answer_hint") or ""), d.get("answer_hint"))
+    cons = " | ".join(d.get("considerations") or [])
+    check("Ueberlegungen: Risiko 0,5 -> 2,0 % mit Euro-Wirkung",
+          "0,5 % → 2,0 %" in cons and "≈5 €" in cons and "≈21 €" in cons
+          and "1.063 €" in cons, cons)
+    check("Ueberlegungen: 28-Tage-Gegenlicht zum 56-Tage-Fenster",
+          "Gegenlicht" in cons and "+1,88 €" in cons and "21 Live-Trades" in cons, cons)
+    check("Ueberlegungen: Shadow-Erwartung auf Slot-Risiko skaliert",
+          "6,62 € je Trade" in cons and "3,52 €" in cons, cons)
+    check("Ueberlegungen: Klumpenrisiko Top-3",
+          "79 %" in cons and "3 besten" in cons and "Median-Trade" in cons, cons)
     ev = " ".join(d.get("evidence", []))
     check("Evidenz: Kandidat 6,62 EUR/Trade + 24 Trades", "6,62" in ev and "24 Trades" in ev, ev)
     check("Evidenz: Halter-Verschleiss mit PF", "Gewinnfaktor 0,62" in ev, ev)

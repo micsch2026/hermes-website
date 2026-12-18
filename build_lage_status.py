@@ -23,6 +23,11 @@ import os
 import re
 import sys
 from collections import Counter
+
+try:
+    import tomllib
+except Exception:  # pragma: no cover
+    tomllib = None
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -46,6 +51,9 @@ SELECTED = Path(os.environ.get("SHADOW_SELECTED",
 ROTATION_LOG = Path(os.environ.get("ROTATION_LOG",
                                    "/root/fx-bot/data/rotation/rotation_log.jsonl"))
 SB = Path(os.environ.get("SB_DIR", "/root/strategy-lab/data/strategy_board"))
+FX_CONFIG = Path(os.environ.get("FX_CONFIG_DIR", "/root/fx-bot/config"))
+SHADOW_TRADES = Path(os.environ.get("SHADOW_TRADES",
+                                    "/root/fx-bot/data/shadow/shadow_trades.jsonl"))
 OUT = Path(os.environ.get("LAGE_OUT", SITE / "api" / "lage" / "lage.json"))
 
 NOW = datetime.now(timezone.utc)
@@ -214,7 +222,180 @@ def _topic_for(key, it):
         return ""
 
 
-def _decision_card(key, it, decay, now):
+def _slot_cfg(bot, slot_id):
+    if tomllib is None:
+        return {}
+    try:
+        with open(FX_CONFIG / f"{bot}_multi.toml", "rb") as fh:
+            cfg = tomllib.load(fh)
+    except Exception:
+        return {}
+    for slot in (cfg.get("slots") or []):
+        if isinstance(slot, dict) and str(slot.get("id")) == str(slot_id):
+            return slot
+    return {}
+
+
+def _bot_account_id(bot):
+    reg = _read_json(FX_CONFIG / "deploy_registry.json", {})
+    b = (reg.get("bots") or {}).get(bot) if isinstance(reg, dict) else None
+    return str((b or {}).get("account_id") or "") if isinstance(b, dict) else ""
+
+
+def _account_balance(ov, ctid):
+    for a in (((ov or {}).get("live") or {}).get("accounts") or []):
+        if not isinstance(a, dict):
+            continue
+        if str(a.get("ctid") or a.get("account_id") or "") == str(ctid) and ctid:
+            try:
+                return float(a.get("balance"))
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def _shadow_sid_stats(sid):
+    """n, netto, Median, Top-3-Anteil, mittleres Risiko aus shadow_trades.jsonl."""
+    nets, risks = [], []
+    try:
+        with open(SHADOW_TRADES, encoding="utf-8") as fh:
+            for ln in fh:
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    r = json.loads(ln)
+                except ValueError:
+                    continue
+                if str(r.get("strategy_id")) != str(sid):
+                    continue
+                try:
+                    nets.append(float(r.get("net_pnl") or 0))
+                except (TypeError, ValueError):
+                    continue
+                try:
+                    rv = r.get("risk_eur")
+                    if rv is not None:
+                        risks.append(float(rv))
+                except (TypeError, ValueError):
+                    pass
+    except OSError:
+        return None
+    if not nets:
+        return None
+    total = sum(nets)
+    srt = sorted(nets, reverse=True)
+    mid = len(srt) // 2
+    median = srt[mid] if len(srt) % 2 else (srt[mid - 1] + srt[mid]) / 2.0
+    return {
+        "n": len(nets), "net": total, "avg": total / len(nets),
+        "top3_share": (sum(srt[:3]) / total * 100.0) if total > 0 else None,
+        "avg_risk": (sum(risks) / len(risks)) if risks else None,
+        "median": median,
+    }
+
+
+def _swap_considerations(key, it, decay, now, ov=None):
+    """Überlegungen zur Karte: Risiko-Änderung, Gegenlicht, Erwartung, Klumpenrisiko."""
+    out = []
+    parts = str(key).split(":")
+    if len(parts) < 5 or parts[0] != "swap":
+        return out
+    bot, slot_id = parts[1], parts[2]
+    old_sid = int(parts[3]) if parts[3].isdigit() else None
+    new_sid = int(parts[4]) if parts[4].isdigit() else None
+    rot = _read_jsonl(ROTATION_LOG)
+
+    cfg = _slot_cfg(bot, slot_id)
+    cur_risk = cfg.get("risk_pct")
+    acct = str(cfg.get("account_id") or _bot_account_id(bot) or "")
+    bal = _account_balance(ov, acct)
+
+    new_risk, risk_src = None, ""
+    if new_sid is not None:
+        for r in reversed(rot):
+            if not isinstance(r, dict):
+                continue
+            if str(r.get("bot")) != bot or str(r.get("slot_id")) != slot_id:
+                continue
+            if r.get("holder_before") is not None and str(r.get("holder_before")) != str(old_sid):
+                continue
+            if r.get("action") in ("apply_refused", "would_swap") and r.get("risk_pct") is not None:
+                new_risk = r.get("risk_pct")
+                risk_src = str(r.get("risk_source") or "")
+                break
+        if new_risk is None:
+            tree = _read_json(FX_CONFIG / f"lab{new_sid}_tree.json", {})
+            if isinstance(tree, dict) and tree.get("risk_pct") is not None:
+                new_risk, risk_src = tree.get("risk_pct"), "tree"
+
+    if cur_risk is not None and new_risk is not None:
+        try:
+            cr, nr = float(cur_risk), float(new_risk)
+        except (TypeError, ValueError):
+            cr = nr = None
+        if cr is not None and nr is not None and abs(nr - cr) >= 0.25:
+            txt = f"Achtung Risiko: Der Tausch würde {_num(cr, 1)} % → {_num(nr, 1)} % je Trade setzen"
+            if bal:
+                txt += (f" (≈{_eur0(bal * cr / 100)} → ≈{_eur0(bal * nr / 100)} Risiko je Trade"
+                        f" auf {_eur0(bal)} Konto)")
+            src = "Strategie-Baum" if risk_src == "tree" else "Rotation"
+            out.append(txt + f" — laut {src}. Beim Freigeben bitte entscheiden, welches Risiko gilt.")
+
+    if old_sid is not None:
+        drow = _decay_row(old_sid, bot, decay)
+        lv = (drow or {}).get("live") if isinstance(drow, dict) else {}
+        lv = lv if isinstance(lv, dict) else {}
+        w56, w28 = lv.get("56") or {}, lv.get("28") or {}
+        try:
+            if float(w56.get("net_sum") or 0) < 0 < float(w28.get("net_sum") or 0):
+                txt = (f"Gegenlicht: die letzten 28 Tage von #{old_sid} waren "
+                       f"{_eur2(w28.get('net_sum'))} ({int(w28.get('n') or 0)} Trades")
+                if w28.get("pf") is not None:
+                    txt += f", Gewinnfaktor {_num(w28.get('pf'))}"
+                txt += (f") — der Verlust im 56-Tage-Fenster ist der schlechtere Zeitraum; "
+                        f"{int(w56.get('n') or 0)} Live-Trades sind statistisch dünn.")
+                out.append(txt)
+        except (TypeError, ValueError):
+            pass
+
+    cand = {}
+    for r in reversed(rot):
+        if isinstance(r, dict) and r.get("action") == "would_swap" and str(r.get("bot")) == bot \
+                and str(r.get("slot_id")) == slot_id and str(r.get("holder_after_would")) == str(new_sid):
+            cand = r.get("candidate") or {}
+            break
+    st = _shadow_sid_stats(new_sid) if new_sid is not None else None
+    c_ept = cand.get("eur_per_trade") if isinstance(cand, dict) else None
+    if c_ept is not None and st and st.get("avg_risk") and bal and cur_risk is not None:
+        try:
+            ept, ar = float(c_ept), float(st["avg_risk"])
+            r_now = float(bal) * float(cur_risk) / 100.0
+            if ept > 0 and ar > 0 and r_now > 0:
+                scaled = ept * r_now / ar
+                if abs(scaled - ept) / ept >= 0.2:
+                    out.append(
+                        f"{_num(ept)} € je Trade sind die Shadow-Erwartung bei ≈{_num(ar)} € Risiko; "
+                        f"mit {_num(float(cur_risk), 1)} % auf {_eur0(bal)} (≈{_eur0(r_now)}) "
+                        f"wären ≈{_num(scaled)} € je Trade realistisch."
+                    )
+        except (TypeError, ValueError):
+            pass
+    if st and st.get("top3_share") is not None and st.get("n"):
+        try:
+            if float(st["top3_share"]) >= 50:
+                txt = (f"Kandidat #{new_sid}: {st['n']} Shadow-Trades, "
+                       f"{_num(st['top3_share'], 0)} % des Gewinns kommen aus den 3 besten — "
+                       "die Erwartung hängt an wenigen großen Gewinnern")
+                if st.get("median") is not None:
+                    txt += f" (Median-Trade {_eur2(st['median'])})"
+                out.append(txt + ".")
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def _decision_card(key, it, decay, now, ov=None):
     title = str(it.get("title") or key)
     kind = str(it.get("kind") or "")
     reason = " ".join(str(it.get("reason") or "").split())
@@ -283,6 +464,8 @@ def _decision_card(key, it, decay, now):
     topic = _topic_for(key, it)
     hint = (f"Antworte im Chat: „{topic}: A“ oder „{topic}: B“."
             if topic else "Antworte im Chat mit A oder B.")
+    considerations = (_swap_considerations(key, it, decay, now, ov)
+                      if kind == "Live-Swap" else [])
     return {
         "key": key,
         "topic": topic,
@@ -294,6 +477,7 @@ def _decision_card(key, it, decay, now):
                      if isinstance(it.get("age_days"), int) else ""),
         "why": why,
         "evidence": evidence,
+        "considerations": considerations,
         "impact": impact,
         "if_nothing": if_nothing,
         "options": ["A · Ja, freigeben (Empfehlung)", "B · Nein, ablehnen"],
@@ -304,7 +488,7 @@ def _decision_card(key, it, decay, now):
     }
 
 
-def collect_decisions(ledger, decay, now):
+def collect_decisions(ledger, decay, now, ov=None):
     items = ledger.get("items") or {}
     cards = []
     for key, it in items.items():
@@ -314,7 +498,7 @@ def collect_decisions(ledger, decay, now):
             continue
         if str(it.get("owner") or "").strip().lower() not in ("michael", "user"):
             continue
-        cards.append(_decision_card(key, it, decay, now))
+        cards.append(_decision_card(key, it, decay, now, ov))
     cards.sort(key=lambda c: (-(c.get("age_days") or 0), c["key"]))
     return cards
 
@@ -581,7 +765,7 @@ def build_doc(now=None):
     sup = _read_json(SUPERVISOR, {})
     ledger = _read_json(LEDGER, {})
     decay = _read_json(DECAY, {})
-    decisions = collect_decisions(ledger, decay, now)
+    decisions = collect_decisions(ledger, decay, now, ov)
     auto = build_auto(ov, sup, now)
     watch = build_watch(ov, decisions, now)
     status = build_status(ov, sup, decisions, auto, now)
