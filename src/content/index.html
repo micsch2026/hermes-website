@@ -177,6 +177,14 @@
   #overview-page .ov-dot.stale { background: var(--c-err); }
   #overview-page .ov-dot.missing { background: var(--c-text-dim); }
   #overview-page .ov-sources-foot { font-size: var(--text-xs); color: var(--c-text-muted); margin-top: var(--s-2); }
+  #overview-page .ov-verdict-line { font-size: var(--text-xs); color: var(--c-text-dim); margin-top: var(--s-2); }
+  #overview-page .ov-verdict-line b { color: var(--c-text); }
+  #overview-page .ov-diag { margin: var(--s-6) 0 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: rgba(255,255,255,0.012); }
+  #overview-page .ov-diag > summary { cursor: pointer; padding: var(--s-4) var(--s-5); font-weight: 600; color: var(--c-text); list-style: none; user-select: none; }
+  #overview-page .ov-diag > summary::-webkit-details-marker { display: none; }
+  #overview-page .ov-diag > summary::before { content: '▸ '; color: var(--c-text-dim); }
+  #overview-page .ov-diag[open] > summary::before { content: '▾ '; }
+  #overview-page .ov-diag-body { padding: 0 var(--s-5) var(--s-5); }
 </style>
 <!--/HEAD-->
 <!--BODY-->
@@ -200,25 +208,25 @@
     <span class="ov-gate-item" id="gate-blocks"><span class="ov-gate-label">Gate-Skips 7 d:</span><b>—</b></span>
   </div>
 
-  <!-- 1c. Execution-Schutz (2026-10-10): Slippage-Guard-Bilanz + TCA -->
-  <div class="ov-card" id="exec-guard" style="margin:0 0 var(--s-6);">
-    <h3>🛡️ Execution-Schutz <span class="ov-gate-dim" id="exec-guard-stand" style="font-weight:400"></span></h3>
-    <div class="ov-kpi-grid" id="exec-guard-kpis"></div>
-    <div class="ov-gate-dim" id="exec-guard-note" style="font-size:0.72rem;line-height:1.55;margin-top:var(--s-2)"></div>
+  <!-- 1c. Equity-Kurve: einzige sichtbare Grafik auf der Lage -->
+  <div class="ov-chart-card ov-span" id="equity-card" style="margin-bottom:var(--s-6)">
+    <h3>Equity-Verlauf</h3>
+    <div class="ov-legend" id="chart-equity-legend"></div>
+    <div id="chart-equity"></div>
   </div>
 
   <!-- 2. Komponenten-Ampeln -->
   <p class="ov-section-title">Komponenten</p>
   <div class="ov-comp-grid" id="verdict-components">
-    <div class="ov-card" id="comp-lab"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Strategy Lab</h3></div></div>
-    <div class="ov-card" id="comp-shadow"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Shadow Trader</h3></div></div>
-    <div class="ov-card" id="comp-demo_live"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Demo / Live</h3></div></div>
-    <div class="ov-card" id="comp-risk"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Risk</h3></div></div>
-    <div class="ov-card" id="comp-data"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Data Pipeline</h3></div></div>
+    <div class="ov-card" id="comp-lab"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Strategie-Fabrik</h3></div></div>
+    <div class="ov-card" id="comp-shadow"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Shadow</h3></div></div>
+    <div class="ov-card" id="comp-demo_live"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Echtgeld &amp; Demo</h3></div></div>
+    <div class="ov-card" id="comp-risk"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Risiko</h3></div></div>
+    <div class="ov-card" id="comp-data"><div class="ov-comp-head"><span class="ov-amp"></span><h3>Technik &amp; Daten</h3></div></div>
   </div>
 
-  <!-- 3. Findings -->
-  <p class="ov-section-title">Findings</p>
+  <!-- 3. Auffälligkeiten -->
+  <p class="ov-section-title">Auffälligkeiten</p>
   <div class="ov-findings" id="findings"></div>
 
   <!-- 4. Single-Home-Verweise (Fleet/Shadow/Missionen leben auf eigenen Seiten) -->
@@ -232,55 +240,62 @@
     </div>
   </div>
 
-  <!-- 5. Lab -->
-  <p class="ov-section-title">Strategy Lab</p>
-  <div id="lab-block" class="ov-subgrid">
-    <div class="ov-card" id="lab-worker"><h3>Worker</h3></div>
-    <div class="ov-card" id="lab-queue"><h3>Queue</h3></div>
-    <div class="ov-card" id="lab-7d"><h3>Strategien 7 d</h3></div>
-  </div>
+  <!-- 5. Diagnose: alles Quantitative, standardmäßig zugeklappt -->
+  <details class="ov-diag" id="diagnose">
+    <summary>🔬 Diagnose &amp; Rohdaten — Ausführungsschutz, Fabrik, Verteilungen, Quellen</summary>
+    <div class="ov-diag-body">
 
-  <!-- 7. Charts (E3) -->
-  <p class="ov-section-title">Kurven &amp; Analysen</p>
-  <div id="charts-block" class="ov-charts-grid">
-    <div class="ov-chart-card ov-span">
-      <h3>Equity-Kurven</h3>
-      <div class="ov-legend" id="chart-equity-legend"></div>
-      <div id="chart-equity"></div>
-    </div>
-    <div class="ov-chart-card ov-span">
-      <h3>Tages-P&amp;L (30 d)</h3>
-      <div id="chart-pnl-daily"></div>
-    </div>
-    <div class="ov-chart-card">
-      <h3>Monats-P&amp;L (Demo / Live / Shadow)</h3>
-      <div id="chart-monthly"></div>
-    </div>
-    <div class="ov-chart-card">
-      <h3>Korrelations-Matrix (Slot-SIDs)</h3>
-      <div id="chart-corr"></div>
-    </div>
-    <div class="ov-chart-card">
-      <h3>TCA-Gruppen (bps)</h3>
-      <div id="chart-tca"></div>
-    </div>
-    <div class="ov-chart-card">
-      <h3>Exposure je Asset-Klasse</h3>
-      <div id="chart-exposure"></div>
-    </div>
-  </div>
+      <p class="ov-section-title">Execution-Schutz</p>
+      <div class="ov-card" id="exec-guard" style="margin:0 0 var(--s-6);">
+        <h3>🛡️ Ausführungsschutz <span class="ov-gate-dim" id="exec-guard-stand" style="font-weight:400"></span></h3>
+        <div class="ov-kpi-grid" id="exec-guard-kpis"></div>
+        <div class="ov-gate-dim" id="exec-guard-note" style="font-size:0.72rem;line-height:1.55;margin-top:var(--s-2)"></div>
+      </div>
 
-  <!-- 8. Quellen -->
-  <p class="ov-section-title">Datenquellen</p>
-  <div id="sources">
-    <div class="ov-table-wrap">
-      <table class="ov-table">
-        <thead><tr><th>ID</th><th>Status</th><th>Alter</th><th>Notiz</th></tr></thead>
-        <tbody id="sources-tbody"><tr><td colspan="4">lade…</td></tr></tbody>
-      </table>
+      <p class="ov-section-title">Strategie-Fabrik</p>
+      <div id="lab-block" class="ov-subgrid">
+        <div class="ov-card" id="lab-worker"><h3>Worker</h3></div>
+        <div class="ov-card" id="lab-queue"><h3>Queue</h3></div>
+        <div class="ov-card" id="lab-7d"><h3>Strategien 7 d</h3></div>
+      </div>
+
+      <p class="ov-section-title">Kurven &amp; Verteilungen</p>
+      <div id="charts-block" class="ov-charts-grid">
+        <div class="ov-chart-card ov-span">
+          <h3>Tages-P&amp;L (30 d)</h3>
+          <div id="chart-pnl-daily"></div>
+        </div>
+        <div class="ov-chart-card">
+          <h3>Monats-P&amp;L (Demo / Live / Shadow)</h3>
+          <div id="chart-monthly"></div>
+        </div>
+        <div class="ov-chart-card">
+          <h3>Korrelations-Matrix (Slot-IDs)</h3>
+          <div id="chart-corr"></div>
+        </div>
+        <div class="ov-chart-card">
+          <h3>Ausführungsqualität (Basispunkte)</h3>
+          <div id="chart-tca"></div>
+        </div>
+        <div class="ov-chart-card">
+          <h3>Exposure je Asset-Klasse</h3>
+          <div id="chart-exposure"></div>
+        </div>
+      </div>
+
+      <p class="ov-section-title">Datenquellen</p>
+      <div id="sources">
+        <div class="ov-table-wrap">
+          <table class="ov-table">
+            <thead><tr><th>ID</th><th>Status</th><th>Alter</th><th>Notiz</th></tr></thead>
+            <tbody id="sources-tbody"><tr><td colspan="4">lade…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="ov-sources-foot" id="sources-foot">Datenstand: —</div>
+      </div>
+
     </div>
-    <div class="ov-sources-foot" id="sources-foot">Datenstand: —</div>
-  </div>
+  </details>
 
 </div>
 
@@ -355,23 +370,6 @@
   function whyList(why) {
     if (!why || !why.length) return '<ul class="ov-why ov-empty"><li style="color:var(--c-ok)">keine Auffälligkeiten</li></ul>';
     return '<ul class="ov-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
-  }
-
-  function metricsChips(metrics) {
-    var keys = Object.keys(metrics || {});
-    if (!keys.length) return '<div class="ov-chips"><span class="ov-chip">keine Metriken</span></div>';
-    return '<div class="ov-chips">' + keys.map(function (k) {
-      var v = metrics[k];
-      var val;
-      if (v !== null && typeof v === 'object') {
-        // Objektwerte (z. B. decay_counts) kompakt als k=v-Paare — kein [object Object].
-        val = Object.keys(v).map(function (kk) { return kk + '=' + v[kk]; }).join(' ');
-        if (val.length > 90) val = val.slice(0, 87) + '\u2026';
-      } else {
-        val = (typeof v === 'number' && k.indexOf('_s') === k.length - 2) ? fmtAge(v) : dash(v);
-      }
-      return '<span class="ov-chip">' + esc(k) + ': <b>' + esc(val) + '</b></span>';
-    }).join('') + '</div>';
   }
 
   // ── 1. Hero ────────────────────────────────────────────────
@@ -514,8 +512,14 @@
     }
   }
 
-  // ── 2. Komponenten ─────────────────────────────────────────
-  var COMP_LABELS = { lab: 'Strategy Lab', shadow: 'Shadow Trader', demo_live: 'Demo / Live', risk: 'Risk', data: 'Data Pipeline' };
+  // ── 2. Komponenten: Ampel + Urteil in einem Satz ───────────
+  var COMP_LABELS = { lab: 'Strategie-Fabrik', shadow: 'Shadow', demo_live: 'Echtgeld & Demo', risk: 'Risiko', data: 'Technik & Daten' };
+  var VERDICT_WORD = { green: 'Stabil', yellow: 'Beobachten', red: 'Handlungsbedarf' };
+  var VERDICT_FOLLOW = {
+    green: 'kein Eingriff nötig',
+    yellow: 'keine Sperre, im Blick behalten',
+    red: 'siehe Auffälligkeiten unten'
+  };
   function renderComponents(d) {
     var comps = (d.verdict && d.verdict.components) || {};
     ['lab', 'shadow', 'demo_live', 'risk', 'data'].forEach(function (key) {
@@ -528,13 +532,18 @@
       if (ampEl) ampEl.className = 'ov-amp ' + (['green','yellow','red'].indexOf(status) >= 0 ? 'status-' + status : '');
       var label = el.querySelector('h3');
       if (label) label.textContent = COMP_LABELS[key] || key;
-      // everything below the head is rendered data
-      Array.prototype.slice.call(el.querySelectorAll('.ov-why, .ov-chips')).forEach(function (n) { n.remove(); });
-      el.insertAdjacentHTML('beforeend', whyList(c.why) + metricsChips(c.metrics));
+      // alles unter dem Kopf wird aus den Daten gerendert
+      Array.prototype.slice.call(el.querySelectorAll('.ov-why, .ov-chips, .ov-verdict-line')).forEach(function (n) { n.remove(); });
+      var line = '<div class="ov-verdict-line"><b>' + esc(VERDICT_WORD[status] || 'Ohne Urteil') + '</b>';
+      if (VERDICT_FOLLOW[status]) line += ' — ' + esc(VERDICT_FOLLOW[status]);
+      line += '</div>';
+      el.insertAdjacentHTML('beforeend', line + whyList(c.why));
     });
   }
 
-  // ── 3. Findings ────────────────────────────────────────────
+  // ── 3. Auffälligkeiten ─────────────────────────────────────
+  var SEV_LABEL = { red: 'kritisch', yellow: 'Warnung', info: 'Hinweis' };
+  var COMP_DE = { lab: 'Strategie-Fabrik', shadow: 'Shadow', demo_live: 'Echtgeld & Demo', risk: 'Risiko', data: 'Technik & Daten' };
   function renderFindings(d) {
     var el = document.getElementById('findings');
     var items = d.findings || [];
@@ -547,8 +556,8 @@
       var title = esc(f.title || '—');
       if (f.link) title = '<a href="' + esc(f.link) + '" target="_blank" rel="noopener">' + title + '</a>';
       return '<div class="ov-finding sev-' + sev + '">' +
-        '<span class="ov-badge sev-' + sev + '">' + esc(sev) + '</span>' +
-        '<span class="ov-badge sev-info">' + esc(f.component || '—') + '</span>' +
+        '<span class="ov-badge sev-' + sev + '">' + esc(SEV_LABEL[sev] || sev) + '</span>' +
+        '<span class="ov-badge sev-info">' + esc(COMP_DE[f.component] || f.component || '—') + '</span>' +
         '<span>' + title + '</span>' +
         '<span class="ov-detail">' + esc(dash(f.detail)) + '</span>' +
         '</div>';
@@ -710,9 +719,12 @@
     });
     if (!pts.length) { box.innerHTML = emptyHint('keine Tages-P&L-Daten'); return; }
     if (!_pnlChart) {
+      box.innerHTML = '';
       _pnlBox = box;
-      _pnlChart = LightweightCharts.createChart(box, chartBaseOpts(box.clientWidth, 160));
+      _pnlChart = LightweightCharts.createChart(box, chartBaseOpts(box.clientWidth || 600, 160));
       _pnlSeries = _pnlChart.addHistogramSeries({ priceFormat: { type: 'price', precision: 2, minMove: 0.01 }, priceLineVisible: false });
+    } else if (box.clientWidth > 0) {
+      _pnlChart.applyOptions({ width: box.clientWidth });
     }
     _pnlSeries.setData(pts.sort(function (a, b) { return a.time - b.time; }));
   }
@@ -901,6 +913,8 @@
   }
 
   // ── Render + Polling ───────────────────────────────────────
+  var _lastData = null;
+
   function render(d) {
     renderHero(d);
     renderGates(d);
@@ -920,6 +934,7 @@
         return r.json();
       })
       .then(function (data) {
+        _lastData = data;
         render(data);
         setDataAge('Datenstand: ' + (data.generated_at_bz || '—') + ' · aktualisiert automatisch alle 60 s', false);
       })
@@ -927,6 +942,13 @@
         setDataAge('⚠ Datenquelle nicht erreichbar (' + err.message + ') — Seite zeigt zuletzt geladene Daten, erneuter Versuch in 60 s.', true);
       });
   }
+
+  // Diagnose-Bereich startet zugeklappt: Charts erst beim Öffnen mit voller
+  // Breite rendern (LightweightCharts braucht eine sichtbare Box).
+  var _diagEl = document.getElementById('diagnose');
+  if (_diagEl) _diagEl.addEventListener('toggle', function () {
+    if (_diagEl.open && _lastData) renderCharts(_lastData);
+  });
 
   load();
   setInterval(load, 60000);

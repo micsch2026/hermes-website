@@ -1524,17 +1524,24 @@ def build(root, fx_root, sl_root, trading_data, now=None):
         if rs_ok:
             level = dd_level if dd_level is not None else 0
             hard_block = bool(blocked) or bool(rs.get("disarm"))
+            dd_txt = ""
+            if dd_pct is not None and abs(float(dd_pct)) >= 0.05:
+                dd_txt = f"{abs(float(dd_pct)):.1f} % unter Höchststand".replace(".", ",")
             if hard_block:
-                findings.add("red", "risk", f"{bot}: Risk-Level {level} / gesperrt",
+                findings.add("red", "risk",
+                             f"{bot}: gesperrt" + (f" — {dd_txt}" if dd_txt else ""),
                              str(rs.get("block_reason") or
-                                 f"dd_pct={_round2(dd_pct)}, level={level}"))
+                                 f"block=true, level={level}"))
             elif level is not None and level >= THRESH_RISK_RED_LEVEL:
                 findings.add("yellow", "risk",
-                             f"{bot}: Warnstufe {level}, keine Sperre",
-                             f"dd_pct={_round2(dd_pct)}, block=false")
+                             f"{bot}: " + (dd_txt + " — " if dd_txt else "")
+                             + "Warnung, keine Sperre, handelbar",
+                             f"level={level}, block=false")
             elif level == THRESH_RISK_YELLOW_LEVEL:
-                findings.add("yellow", "risk", f"{bot}: Risk-Level 1 (Alert)",
-                             f"dd_pct={_round2(dd_pct)}")
+                findings.add("yellow", "risk",
+                             f"{bot}: " + (dd_txt + " — " if dd_txt else "")
+                             + "beobachten",
+                             "level=1 (Alert)")
 
     # Familien-Quellen-Einträge
     fam_bal_status = sources.add(
@@ -1778,20 +1785,45 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     if not isinstance(decay_counts, dict):
         decay_counts = None
     if decay_rows:
+        # Klartext-Befunde (18.12.2026): die Website nennt Handlung + Belegzahl
+        # statt Statuscodes wie "Decay demote" oder "pf28=0.53".
+        def _decay_detail(row, days):
+            live = row.get("live") if isinstance(row.get("live"), dict) else {}
+            w = live.get(str(days)) if isinstance(live.get(str(days)), dict) else {}
+            n = int(w.get("n") or 0)
+            if not n:
+                return ""
+            bits = [f"{n} Trades in {days} Tagen"]
+            net = w.get("net_sum")
+            if isinstance(net, (int, float)):
+                bits.append(f"{net:+.2f} € netto".replace(".", ","))
+            pf = w.get("pf")
+            if isinstance(pf, (int, float)):
+                bits.append(f"Gewinnfaktor {pf:.2f}".replace(".", ","))
+            return " · ".join(bits)
+
         for row in decay_rows:
             if not isinstance(row, dict):
                 continue
             status = row.get("status")
-            label = f"{row.get('bot')}/{row.get('sid')}"
+            label = f"#{row.get('sid')} ({row.get('bot')})"
             if status == "tableau":
-                findings.add("red", "shadow", f"Decay TABLEAU: {label}",
-                             "; ".join(map(str, row.get("reasons") or [])))
+                d56 = _decay_detail(row, 56)
+                findings.add("red", "shadow",
+                             f"Strategie {label}: aus dem Shadow entfernen",
+                             (d56 + " — klarer Verlust über 56 Tage.") if d56
+                             else "Verlust über 56 Tage — Empfehlung: entfernen.")
             elif status == "demote":
-                findings.add("red", "shadow", f"Decay demote: {label}",
-                             "; ".join(map(str, row.get("reasons") or [])))
+                d28 = _decay_detail(row, 28)
+                findings.add("red", "shadow",
+                             f"Strategie {label}: Herabstufung empfohlen",
+                             (d28 + " — unter der Schwelle.") if d28
+                             else "Zuletzt unter der Schwelle — Empfehlung: herabstufen.")
             elif status == "watch":
-                findings.add("yellow", "shadow", f"Decay watch: {label}",
-                             "; ".join(map(str, row.get("reasons") or [])))
+                d28 = _decay_detail(row, 28)
+                findings.add("yellow", "shadow",
+                             f"Strategie {label}: beobachten",
+                             d28 or "Entwicklung ist schwächer geworden.")
 
     # tca-Auswertung: groups.overall.p90_bps (Schema tca_report_v1 — Feldnamen aus
     # echtem Lauf der Workspace-Kopie verifiziert, 2026-09-29) — defensiv.
@@ -1801,8 +1833,11 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     tca_p90 = _f(tca_overall.get("p90_bps")) if isinstance(tca_overall, dict) else None
     if tca_p90 is not None and tca_p90 > THRESH_TCA_P90_BPS:
         findings.add("yellow", "demo_live",
-                     f"TCA p90-Slippage {tca_p90} bps > {THRESH_TCA_P90_BPS}",
-                     f"overall.p90_bps (Threshold THRESH_TCA_P90_BPS={THRESH_TCA_P90_BPS})")
+                     ("Ausführungsqualität: schlechteste 10 % bei "
+                      f"{str(tca_p90).replace('.', ',')} Basispunkten "
+                      f"(Schwelle {str(THRESH_TCA_P90_BPS).replace('.', ',')})"),
+                     f"p90-Abweichung vom Signalpreis über "
+                     f"{str(THRESH_TCA_P90_BPS).replace('.', ',')} Basispunkte.")
 
     # ── Challenges / Rotation (aus policy + state) ────────────────────────
     challenges = []
@@ -1985,11 +2020,11 @@ def build(root, fx_root, sl_root, trading_data, now=None):
     n_red = sum(1 for f in findings.items if f["severity"] == "red")
     n_yellow = sum(1 for f in findings.items if f["severity"] == "yellow")
     if overall_status == "red":
-        headline = f"ROT: {n_red} kritische Findings"
+        headline = f"ROT: {n_red} " + ("kritisches Problem" if n_red == 1 else "kritische Probleme")
     elif overall_status == "yellow":
         headline = f"GELB: {n_yellow} " + ("Warnung" if n_yellow == 1 else "Warnungen")
     else:
-        headline = "GRÜN: alle Komponenten unauffällig"
+        headline = "GRÜN: alles unauffällig"
     overall_why = [f["title"] for f in findings.sorted()
                    if f["severity"] in ("red", "yellow")]
 

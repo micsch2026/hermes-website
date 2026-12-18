@@ -682,6 +682,28 @@ function _spShortName(nm) {
   return String(nm || '').replace(/^RCP-CLUSTER:\s*/, '').replace(/\s*\(\d{8}_\d{6}\)\s*$/, '');
 }
 
+/* Klartext-Urteil je deployter Strategie (18.12.2026): kommt aus dem
+ * Decay-Lauf der Übersicht (api/overview/decay_latest.json), gleiche Quelle
+ * wie Startseite/Supervisor. Fehlt die Datei → kein Urteil, kein Fehler. */
+var _decayCache = null;
+function _loadDecay(cb) {
+  if (_decayCache) { cb(_decayCache); return; }
+  try {
+    if (typeof fetch !== 'function' || !window || !window.location || !window.location.origin) { cb(null); return; }
+  } catch (e) { cb(null); return; }
+  safeFetch('/api/overview/decay_latest.json').then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).then(function (doc) {
+    var m = {};
+    ((doc && doc.bots) || []).forEach(function (x) {
+      if (x && x.bot && x.sid != null) m[x.bot + '#' + x.sid] = x.status;
+    });
+    _decayCache = m;
+    cb(m);
+  }).catch(function () { _decayCache = {}; cb({}); });
+}
+
 /** Slot-Kacheln + Slot-Historie (Multibot; Datenlayer A1, Rendering A2b; Detail-Ausbau 2026-09-28) */
 function renderSlots(d) {
   var wrap = el(C.prefix + '-slots-section');
@@ -3770,7 +3792,7 @@ function renderHistory(d) {
     return;
   }
 
-  var limit = _histAll ? trades.length : Math.min(trades.length, 10);
+  var limit = _histAll ? trades.length : Math.min(trades.length, 5);
   var html = '';
   _focusStore.hist = {};
   for (var i = 0; i < limit; i++) {
@@ -3802,7 +3824,7 @@ function renderHistory(d) {
 
   var more = el(C.prefix + '-hist-more');
   if (more) {
-    more.innerHTML = trades.length > 10
+    more.innerHTML = trades.length > 5
       ? '<button class="cp-more-btn" onclick="BotDash.toggleHistoryAll()">' +
         (_histAll ? '▴ weniger anzeigen' : '▸ alle ' + trades.length + ' anzeigen') + '</button>'
       : '<span class="muted">' + trades.length + ' Trades</span>';
@@ -3891,10 +3913,12 @@ function renderBoard(d) {
     var sub0 = el(C.prefix + '-board-sub'); if (sub0) sub0.textContent = '';
     return;
   }
-  _loadShadowPortfolio(function (sp) { _renderBoardInner(d, sp); });
+  _loadShadowPortfolio(function (sp) {
+    _loadDecay(function (dm) { _renderBoardInner(d, sp, dm); });
+  });
 }
 
-function _renderBoardInner(d, sp) {
+function _renderBoardInner(d, sp, decayMap) {
   var box = el(C.prefix + '-board');
   if (!box) return;
   var slots = d.slots || [];
@@ -3942,6 +3966,11 @@ function _renderBoardInner(d, sp) {
     }
     var nm = meta.name ? String(meta.name).replace(/^RCP-CLUSTER:\s*/, '')
       .replace(/\s*\(\d{8}_\d{6}\)\s*$/, '') : ('#' + s.strategy_id);
+    var vst = decayMap ? decayMap[C.prefix + '#' + s.strategy_id] : null;
+    var VLABEL = { tableau: '🔴 entfernen empfohlen', demote: '🟠 herabstufen empfohlen',
+                   watch: '🟡 beobachten', ok: '🟢 stabil', insufficient: '⚪ noch zu wenig Daten' };
+    var verdict = vst && VLABEL[vst]
+      ? '<span class="cp-verdict v-' + escHtml(vst) + '">' + VLABEL[vst] + '</span>' : '';
     var chal = s.challenge || null;
     var stat = '';
     if (chal) {
@@ -3957,7 +3986,7 @@ function _renderBoardInner(d, sp) {
     html += '<div class="cp-srow">' +
       '<div class="cp-slot">' + escHtml(s.slot_id) + '</div>' +
       '<div class="cp-sname"><b>#' + escHtml(s.strategy_id) + ' ' + escHtml(nm) + '</b>' +
-      '<span>' + escHtml(desc.tag || '') + '</span>' + era + '</div>' +
+      '<span>' + escHtml(desc.tag || '') + '</span>' + verdict + era + '</div>' +
       '<div>' + _stagePill(s) + '</div>' +
       '<div class="cp-snum ' + (p30 == null ? 'muted' : (p30 >= 0 ? 'up' : 'down')) + '">' +
       (p30 == null ? '—' : _eur(p30, true)) + '<span>30 T · ' +
