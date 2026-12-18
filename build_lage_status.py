@@ -199,6 +199,21 @@ def _decay_evidence(row):
     return (", ".join(bits) + tail) if bits else ""
 
 
+def _topic_for(key, it):
+    """Themen-ID (z. B. T-KCB2): aus dem Ledger, sonst aus derselben Logik wie decision_ledger."""
+    t = it.get("topic") if isinstance(it, dict) else None
+    if t:
+        return str(t)
+    try:
+        scripts = os.path.expanduser("~/.hermes/scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from decision_ledger import topic_id
+        return topic_id(key)
+    except Exception:
+        return ""
+
+
 def _decision_card(key, it, decay, now):
     title = str(it.get("title") or key)
     kind = str(it.get("kind") or "")
@@ -265,8 +280,12 @@ def _decision_card(key, it, decay, now):
         else:
             deadline = f"noch {dleft} Tage (bis {dm})"
 
+    topic = _topic_for(key, it)
+    hint = (f"Antworte im Chat: „{topic}: A“ oder „{topic}: B“."
+            if topic else "Antworte im Chat mit A oder B.")
     return {
         "key": key,
+        "topic": topic,
         "kind": kind or "Entscheidung",
         "tag": "Echtgeld-Freigabe" if it.get("cls") == "live" or kind == "Live-Swap" else (kind or "Freigabe"),
         "headline": headline,
@@ -279,7 +298,7 @@ def _decision_card(key, it, decay, now):
         "if_nothing": if_nothing,
         "options": ["A · Ja, freigeben (Empfehlung)", "B · Nein, ablehnen"],
         "recommended": "A",
-        "answer_hint": "Antworte im Chat mit A oder B.",
+        "answer_hint": hint,
         "deadline": deadline,
         "due_on": due_on,
     }

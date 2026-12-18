@@ -139,6 +139,11 @@ def main():
     check("Titel im Klartext", d.get("headline") == "bot9: Halter #751 durch #1088 ersetzen?", d.get("headline"))
     check("Optionen A/B mit Empfehlung", len(d.get("options", [])) == 2 and d.get("recommended") == "A"
           and "Empfehlung" in d["options"][0], d.get("options"))
+    check("Themen-ID fuer Chat-Antwort (T-XXXX)",
+          bool(d.get("topic")) and d["topic"].startswith("T-") and len(d["topic"]) == 6, d.get("topic"))
+    check("Antwort-Hinweis nennt die Themen-ID",
+          ("„%s: A“" % d.get("topic")) in (d.get("answer_hint") or "")
+          and ("„%s: B“" % d.get("topic")) in (d.get("answer_hint") or ""), d.get("answer_hint"))
     ev = " ".join(d.get("evidence", []))
     check("Evidenz: Kandidat 6,62 EUR/Trade + 24 Trades", "6,62" in ev and "24 Trades" in ev, ev)
     check("Evidenz: Halter-Verschleiss mit PF", "Gewinnfaktor 0,62" in ev, ev)

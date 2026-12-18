@@ -108,7 +108,12 @@ setTimeout(() => {
   check('(c) Entscheidung: Empfehlung markiert', dec.indexOf('is-rec') >= 0 && dec.indexOf('Ja, freigeben') >= 0);
   check('(c) Entscheidung: Evidenz + Konsequenz', dec.indexOf('Gewinnfaktor 0,62') >= 0 &&
     dec.indexOf('Wenn du nichts tust') >= 0 && dec.indexOf('bleibt im Platz') >= 0);
-  check('(c) Entscheidung: Antwort-Hinweis', dec.indexOf('Antworte im Chat mit A oder B') >= 0);
+  check('(c) Entscheidung: Antwort-Hinweis mit Themen-ID',
+    dec.indexOf('Antworte im Chat') >= 0 &&
+    dec.indexOf('lg-topic') >= 0 &&
+    dec.indexOf('data-topic="' + FIX_L.decisions[0].topic + '"') >= 0 &&
+    dec.indexOf(FIX_L.decisions[0].topic + ': A') >= 0);
+  check('(c) Entscheidung: Themen-ID sichtbar', dec.indexOf('Thema ' + FIX_L.decisions[0].topic) >= 0);
 
   const auto = byId.get('lage-auto').innerHTML;
   check('(d) Automatik: Demo-Platz besetzt', auto.indexOf('Platz neu besetzt') >= 0);

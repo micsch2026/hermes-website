@@ -81,6 +81,8 @@ def main():
           "if (!(_lastLage && _lastLage.status))" in raw)
     check("Charts werden bei zugeklappten Details nicht erzwungen",
           "if (_vis && _vis.clientWidth === 0) return;" in raw)
+    check("Themen-ID-Chip + Kopieren im Inline-JS",
+          "lg-topic" in raw and "navigator.clipboard.writeText(t)" in raw)
 
     nav = json.loads(NAV.read_text(encoding="utf-8"))
     first = (nav.get("links") or [{}])[0]

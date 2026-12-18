@@ -199,6 +199,8 @@
   #overview-page .lg-dec { background: var(--c-surface); border: 1px solid var(--c-border); border-left: 4px solid var(--c-warn); border-radius: var(--r-xl); padding: var(--s-5); }
   #overview-page .lg-dec.is-green { border-left-color: var(--c-ok); }
   #overview-page .lg-dec-top { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-2); }
+  #overview-page .lg-topic { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 3px 8px; cursor: pointer; }
+  #overview-page .lg-topic:hover { border-color: var(--c-accent); }
   #overview-page .lg-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: var(--r-sm); background: var(--c-warn-bg); color: var(--c-warn); }
   #overview-page .lg-dec.is-green .lg-tag { background: var(--c-ok-bg); color: var(--c-ok); }
   #overview-page .lg-age { font-size: var(--text-xs); color: var(--c-text-dim); }
@@ -487,8 +489,11 @@
         return '<div class="lg-opt' + (i === 0 && d.recommended === 'A' ? ' is-rec' : '') + '">' + esc(o) + '</div>';
       }).join('');
       var ev = (d.evidence || []).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+      var topicHtml = d.topic
+        ? '<button type="button" class="lg-topic" data-topic="' + esc(d.topic) + '" title="Themen-ID kopieren">Thema ' + esc(d.topic) + ' ⧉</button>'
+        : '';
       return '<div class="lg-dec">' +
-        '<div class="lg-dec-top"><span class="lg-tag">' + esc(d.tag || d.kind || 'Entscheidung') + '</span>' +
+        '<div class="lg-dec-top">' + topicHtml + '<span class="lg-tag">' + esc(d.tag || d.kind || 'Entscheidung') + '</span>' +
         (d.age_text ? '<span class="lg-age">' + esc(d.age_text) + '</span>' : '') + '</div>' +
         '<h2>' + esc(d.headline || '') + '</h2>' +
         (d.why ? '<p class="lg-why">' + esc(d.why) + '</p>' : '') +
@@ -1104,6 +1109,19 @@
     renderCharts(d);
     if (window.lucide) lucide.createIcons();
   }
+
+  // Themen-ID anklicken = in die Zwischenablage kopieren (fuer Chat-Antwort)
+  document.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('.lg-topic') : null;
+    if (!el || !navigator.clipboard) return;
+    var t = el.getAttribute('data-topic') || '';
+    if (!t) return;
+    navigator.clipboard.writeText(t).then(function () {
+      var old = el.textContent;
+      el.textContent = 'kopiert ✓';
+      setTimeout(function () { el.textContent = old; }, 1200);
+    }).catch(function () {});
+  });
 
   function load() {
     fetch(API, { cache: 'no-store' })
