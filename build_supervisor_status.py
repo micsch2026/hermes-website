@@ -112,6 +112,36 @@ def _auto_releases(log: Path, now: datetime) -> dict:
     return out
 
 
+def _self_optimization():
+    """19.12.2026: Selbstoptimierungs-Loop (Policy, Scorecard, Experimente, Filter)."""
+    root = SB.parent.parent
+    policy = _read_json(root / "config" / "self_optimization.json", {}) or {}
+    pc = _read_json(SB / "portfolio_controller.json", {}) or {}
+    q = _read_json(SB / "experiment_queue.json", {}) or {}
+    fdoc = _read_json(FX / "data" / "shadow" / "entry_filters.json", {}) or {}
+    today = NOW.astimezone(timezone.utc).date().isoformat()
+    exps = []
+    for e in q.get("experiments") or []:
+        if not isinstance(e, dict):
+            continue
+        exps.append({
+            "id": e.get("id"), "title": e.get("title"),
+            "status": e.get("status"),
+            "verdict": (e.get("result") or {}).get("verdict"),
+            "window_end": (e.get("result") or {}).get("window_end"),
+        })
+    filters = [f for f in (fdoc.get("filters") or [])
+               if isinstance(f, dict)
+               and str(f.get("expires_on") or "9999-12-31") >= today]
+    return {
+        "generated_at": _iso(NOW),
+        "policy": policy,
+        "controller": pc,
+        "experiments": exps,
+        "entry_filters": {"active": len(filters), "ids": [f.get("id") for f in filters]},
+    }
+
+
 def _iso(dt: datetime) -> str:
     return dt.isoformat(timespec="seconds")
 
@@ -490,6 +520,7 @@ def main() -> int:
         "week": week,
         "next_board_run": next_board_run,
         "autonomy": autonomy,
+        "self_optimization": _self_optimization(),
         "activity": activity,
         "sources": sources,
         "rotation": rotation,

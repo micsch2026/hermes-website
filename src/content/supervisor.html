@@ -143,6 +143,11 @@
     </div>
   </section>
 
+  <section class="sv-sec" id="sv-selfopt">
+    <h2>⚙️ Selbstoptimierung <span class="sv-count" id="sv-selfopt-count"></span></h2>
+    <div id="sv-selfopt-body"></div>
+  </section>
+
   <section class="sv-sec">
     <h2>🚀 Missionen <span class="sv-count" id="sv-missions-count"></span> <a class="sv-count" href="/missions">Details →</a></h2>
     <div id="sv-missions"></div>
@@ -755,6 +760,48 @@
     $('sv-b6').innerHTML = html;
   }
 
+  function renderSelfOpt(s) {
+    s = s || {};
+    var c = s.controller || {};
+    var k = c.kpis || {};
+    var ex = s.experiments || [];
+    var ef = s.entry_filters || {};
+    var running = ex.filter(function (e) { return e.status === 'running'; });
+    var queued = ex.filter(function (e) { return e.status === 'queued'; });
+    var adopted = ex.filter(function (e) { return e.verdict === 'adopt'; });
+    $('sv-selfopt-count').textContent = '(' + (s.generated_at ? dt(s.generated_at) : '—') + ')';
+    var eb = k.effective_bets_30d;
+    var target = k.target_effective_bets || 12;
+    var gap = k.gap;
+    var html = '<div class="sv-strip">' +
+      '<div class="sv-card ' + (gap != null && gap <= 0 ? 'ok' : 'warn') + '">' +
+        '<div class="sv-k">Effektive Wetten</div><div class="sv-v">' + (eb != null ? eb : '—') + '</div>' +
+        '<div class="sv-s">Ziel ' + target + (gap != null ? ' · Lücke ' + gap : '') + '</div></div>' +
+      '<div class="sv-card ' + (running.length ? 'ok' : 'warn') + '">' +
+        '<div class="sv-k">Experimente</div><div class="sv-v">' + running.length + ' läuft</div>' +
+        '<div class="sv-s">' + queued.length + ' queued · ' + adopted.length + ' adoptiert</div></div>' +
+      '<div class="sv-card ' + ((ef.active || 0) > 0 ? 'ok' : '') + '">' +
+        '<div class="sv-k">Shadow-Filter</div><div class="sv-v">' + (ef.active || 0) + ' aktiv</div>' +
+        '<div class="sv-s">nur Shadow-Standalone · nie Live</div></div>' +
+      '<div class="sv-card"><div class="sv-k">Urteil / Hit-Rate</div>' +
+        '<div class="sv-v">' + (k.urteil_quote != null ? Math.round(100 * k.urteil_quote) + '%' : '—') + '</div>' +
+        '<div class="sv-s">Hit ' + (k.hit_rate != null ? Math.round(100 * k.hit_rate) + '%' : '—') + '</div></div>' +
+      '</div>';
+    if (running.length) {
+      html += '<div class="sv-cap">Laufend: ' + running.map(function (e) {
+        return esc(e.id) + ' — ' + esc(e.title || '');
+      }).join(' · ') + '</div>';
+    }
+    if ((c.actions || []).length) {
+      html += '<div class="sv-list">' + c.actions.map(function (a) {
+        return '<div class="sv-li">→ ' + esc(a) + '</div>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="sv-cap">Policy: ' + esc((s.policy || {}).since || '—') +
+      ' · Ziel: risikoadjustiertes Netto-R nach Kosten · Auto nur Lab/Shadow/Demo; Live bleibt User-OK.</div>';
+    $('sv-selfopt-body').innerHTML = html;
+  }
+
   function render(d) {
     var recs = d.recommendations || { n: 0, items: [] };
     var rot = d.rotation || {};
@@ -773,6 +820,7 @@
     var ar = auto.auto_releases || {};
 
     renderB6(d);
+    renderSelfOpt(d.self_optimization || {});
 
     $('sv-meta').innerHTML = 'Woche <b>' + esc(d.week) + '</b> · Datenstand <b>' +
       dt(d.generated_at) + '</b>' + (d.next_board_run
