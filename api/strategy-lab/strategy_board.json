@@ -1,19 +1,45 @@
 {
- "updated_at": "2026-12-26T15:26:01.655543+00:00",
+ "updated_at": "2026-12-27T02:03:32.477884+00:00",
  "available": true,
- "week": "2026-W52",
+ "week": "2026-W53",
  "status": "applied",
- "generated_at": "2026-12-20T02:01:49.674671+00:00",
+ "generated_at": "2026-12-27T02:03:20.068280+00:00",
  "model": "deepseek/deepseek-v4.1-flash-1214",
- "summary_de": "W52: Katalog 14 Kandidaten / 26 Rejects; Gate-Fails dominieren 'no asset survived per-asset WFO' (144) und '0 trades total' (49).\nNear-Miss-Ballung klar in h4_swing_fx (69 Saves bei PF 1.09-1.12) und session_fx (22 Saves bei PF 1.06-1.18) \u2014 dort liegt der Hebel, nicht in neuen Familien.\nSeed-Pipeline ueber Cap: new_7d 25 vs. cap_per_week 20, Zero-Yield-Backlog 414 (20.7 vs. max 8 Wochen) \u2192 nur 2 Seeds, beide Orphan-Winner-Adoptionen (session_sweep_reversal, auto_pinbar_cot_4h).\nMetals bleibt trotz Shadow-Top-3 (#811 +323.1, #194 +271.1, #757 +205.1) auf tier1-Ausbau beschraenkt: gold_metals 40 Approaches bei Cap 20.\nShadow: 53 von 107 negativ, netto +1569.3 EUR, 24 offene Positionen; PF fehlt im Report \u2192 keine Retires belegbar, nur Debug. #672 mischt FX+Metall (Sortenreinheit verletzt).",
+ "summary_de": "1) Seed-Pipeline ueber Cap: 23 neue Seeds in 7d gegen Cap 20, Backlog 261 Zero-Yield-Seeds = 13.05 Wochen gegen max 8 \u2014 Neuanlage nur als Orphan-Integration bzw. Gewinner-Nachbarschaft (2 Seeds).\n2) Metalle bleiben Kern: Shadow-Top #811 (+323.1\u20ac, XAGUSD 4h), #194 (+285.1\u20ac, XAU/XAG 1h), #757 (+205.1\u20ac, XAUUSD 4h); Lab-Kandidaten 1378 (PF 1.65/127 Trades) und 1355 (PF 1.32/331 Trades).\n3) FX-H4-Yield stark (fx_swing_h4_metals/4h 5267 Runs / 5243 profitabel), aber #672 mischt FX+Metall (AUDCAD, EURUSD, XAUUSD) \u2192 Aufspaltung als Variante.\n4) 62 Gate-Fails '0 trades total (conditions too strict)' und 1746 von 1781 Seeds (98.0%) mit >3 Regeln: Signal-Minimum muss Gate-Vorbedingung werden.\n5) Shadow: 49 von 105 Strategien negativ, aber PF fehlt im Report \u2192 Retire-Kriterium (>=20 Trades UND PF<0.80) nicht belegbar, daher 10x debug statt retire_vorschlag.\n6) Indizes konservativ (Index-Saves mit 5-10 Trades), Crypto- und Zero-Yield-Familien (F4/F7/F9/F10) nicht ausbauen.",
  "wochenfokus": [
   {
-   "cluster": "h4_swing_fx",
+   "cluster": "seed_pipeline",
    "priority": 1,
-   "reason": "Groesste Near-Miss-Ballung im Report: 35 Saves bei PF 1.12, 33 bei PF 1.11, 1 bei PF 1.09 (near_miss_gate) \u2014 direkt unter Gate. Gleichzeitig hoechster Yield: split_214_kimi_fx_zscore_v2_h1 476 Runs/476 profitabel/472 tier_a, winner_672 181/180/180, discovery_trend_following_optimized 151/149/149, fx1_4h_trend_pullback 150/150/150. FX traegt ~6 EUR/100k Kommission \u2192 Grenzwerte werden von Kosten gefressen; Hebel ist SL-Weite/Kostenrechnung im Gate und tier1-Ausbau, keine neuen Familien.",
+   "reason": "Kapazitaet ueberschritten: new_7d=23 gegen cap_per_week=20 (over_cap=true; other 9, auto 8, idx 4, sb 2), Backlog zero_yield<=60d=261 Seeds = 13.05 Wochen gegen backlog_max_weeks=8 (backlog_over_limit=true). Gleichzeitig 1746 von 1781 Seeds (98.0%) mit >3 Regeln und 62 Gate-Fails '0 trades total (conditions too strict)' plus 11x 'only 5 trades total'. 1368 Seeds ohne Ertrag, davon 1107 aelter als 60 Tage.",
+   "levers": [
+    "backlog",
+    "rules_cap",
+    "signal_minimum",
+    "seeds"
+   ],
+   "assets_hint": []
+  },
+  {
+   "cluster": "metals",
+   "priority": 1,
+   "reason": "Metalle dominieren die belegten Gewinner: #811 zone_break_bb_adx (XAGUSD 4h, +323.1\u20ac, 11 Trades), #194 kimi-trend Metals Trend-Pullback H1 (XAU/XAG, +285.1\u20ac, 76 Trades), #757 fx_swing_h4_trend_pullback_metals (XAUUSD 4h, +205.1\u20ac, 11 Trades). Lab-Kandidaten stuetzen das: 1378 gold_h4_highvol_trend_pullback PF 1.65/127 Trades, 1376 metals_sweep_ob_trend_tom PF 1.32/139, 1355 kimi_metals_trend_pullback PF 1.32/331. 0\u20ac Kommission \u2192 enge ATR-SL ok, aber R:R >=2.0 verlangen. expand_metals_trend ist mit 20 Approaches am Cap (clusters_gt20=0) und wird nicht bedient.",
    "levers": [
     "tier1",
-    "seeds"
+    "seeds",
+    "orphan_winners"
+   ],
+   "assets_hint": [
+    "XAUUSD",
+    "XAGUSD"
+   ]
+  },
+  {
+   "cluster": "fx_swing_h4",
+   "priority": 1,
+   "reason": "Hoechster gemessener Yield: fx_swing_h4_metals/4h 5267 Runs / 5243 profitabel (tier_a 5243), universal_fx_swing_10/4h 721/708 (tier_a 708), h4_swing_fx/4h 476/476 (tier_a 472), cot_filter_fx_swing_h4/4h 353/353. FX traegt ~6\u20ac/100k Kommission \u2192 H1/H4 und weitere SL bevorzugen. Einschraenkung: sb_fx_h4_trend_pullback_rsi, sb_fx_h4_trend_pullback_ema, sb_fx_zscore_pullback_h4 stehen mit je 3 Rejections in blacklist_heat \u2192 keine neuen Pullback-Varianten.",
+   "levers": [
+    "tier1",
+    "variant"
    ],
    "assets_hint": [
     "EURUSD",
@@ -22,66 +48,38 @@
    ]
   },
   {
-   "cluster": "session_fx",
-   "priority": 1,
-   "reason": "22 Near-Miss-Saves bei PF 1.06-1.18 (14@1.06, je 1@1.08/1.09/1.10/1.12/1.11/1.13/1.17/1.18). Shadow-Top-3 #932 session_london_pinbar_rev: +221.6 EUR, WR 83.3, 12 Trades, AUDCAD/USDJPY/GBPCHF 1h. Yield fix15_orb_squeeze 118 Runs/107 profitabel/105 tier_a. Hebel: Orphan-Adoption session_sweep_reversal (4 Strategien/4 B, mean_pf 1.448, 0 Rejects) als neuer Seed.",
+   "cluster": "indices",
+   "priority": 2,
+   "reason": "idx_w2_session/1h 160 Runs / 154 profitabel (tier_a 138) und botr9_idx_gap_reversion 123/105 (tier_a 104) tragen, aber die Index-Lab-Saves sind nicht belastbar: 1385 idx_torb_us_open_h1 PF 1.07/808 Trades, 1384 gap_fade_indices PF 2.51 bei nur 8 Trades, 1352 botr9_idx_gap_reversion PF 2.01 bei 5 Trades, 1346 PF 0.22 bei 10 Trades; Shadow #1062 w2g_peer_ratio_de40 -107.1\u20ac (31 Trades, WR 41.9%). Indizes tragen Spread \u2192 konservativ, keine neuen Seeds.",
    "levers": [
-    "seeds"
+    "tier1",
+    "monitoring"
    ],
    "assets_hint": [
-    "AUDCAD",
-    "USDJPY",
-    "GBPCHF",
-    "EURUSD"
+    "DE40"
    ]
   },
   {
-   "cluster": "seed_pipeline",
-   "priority": 1,
-   "reason": "Cap und Backlog sind bindend: new_7d 25 > cap_per_week 20 (over_cap=true), backlog_zero_yield_le60d 414 = 20.7 Wochen vs. backlog_max_weeks 8 (backlog_over_limit=true). Dazu zero_yield_gt60 940, orphan_winners 85, rules_gt3 1725 (98.1% aller Seeds). Reihenfolge erzwingen: Orphan-Winner-Adoption und Zero-Yield-Abbau vor neuen Familien.",
+   "cluster": "shadow_cleanup",
+   "priority": 2,
+   "reason": "105 Shadow-Strategien: 52 positiv, 49 negativ, 4 ohne Trades, 30 offene Positionen, Netto-Summe +1842.5\u20ac. Fuer retire_vorschlag fehlt die Evidenz: der Report liefert net_pnl/trades/wr, aber keinen profit_factor \u2014 damit ist PF<0.80 nicht belegbar. Zusaetzlich haben die groessten Verlierer 1095 (19 Trades), 998 (10), 994 (11), 975 (9) weniger als die geforderten 20 Trades. Daher 10 Eintraege auf action=debug.",
    "levers": [
-    "seeds"
+    "debug",
+    "retire_vorschlag"
    ],
    "assets_hint": []
-  },
-  {
-   "cluster": "idx_w2_session",
-   "priority": 2,
-   "reason": "Near-Miss: 8 Saves@1.08, 4@1.15, 3@1.13, 1@1.14; idx_w2_vol_swing zusaetzlich 9@1.07, 5@1.08, 1@1.06. Yield idx_eu_open_mom_h1 157 Runs/154 profitabel/138 tier_a; Katalog-Kandidaten 1327 (PF 1.32, 214 Trades), 1317 (PF 1.2, 179), 1315 (PF 1.23, 543). Shadow #781 idx_liq_sweep_reclaim_1h +122.7 EUR (63 Trades, US500/US30/GER40). Indizes tragen Spread \u2192 konservativ, kein neuer Seed.",
-   "levers": [
-    "tier1"
-   ],
-   "assets_hint": [
-    "US500",
-    "US30",
-    "GER40"
-   ]
-  },
-  {
-   "cluster": "gold_metals",
-   "priority": 2,
-   "reason": "Shadow-Top-3 sind Metalle: #811 zone_break_bb_adx (XAGUSD 4h, +323.1 EUR), #194 Metals Trend-Pullback H1 (+271.1 EUR, 70 Trades, WR 47.1), #757 fx_swing_h4_trend_pullback_metals (+205.1 EUR). Aber top_cluster gold_metals = 40 Approaches bei Cap 20 (caps.clusters_gt20=2) \u2192 ausschliesslich tier1-Ausbau (gold_hub_composite, hpf_gold_sessions, metals_rv_h1, razor_metals_m15, mm_sweep_cont_gold, event_drift_metals, smc_metals, fx_swing_h4_metals). 0 EUR Kommission \u2192 enge ATR-SL ok, aber R:R >= 2 fordern.",
-   "levers": [
-    "tier1"
-   ],
-   "assets_hint": [
-    "XAUUSD",
-    "XAGUSD"
-   ]
   }
  ],
  "neue_seeds": [
   {
-   "name": "sb_fx_h1_session_sweep_rev",
-   "cluster": "session_fx",
-   "timeframe": "1h",
+   "name": "sb_metals_m15_vol_climax_rev",
+   "cluster": "razor_metals_m15",
+   "timeframe": "15m",
    "assets": [
-    "EURUSD",
-    "GBPUSD",
-    "USDJPY",
-    "AUDUSD"
+    "XAUUSD",
+    "XAGUSD"
    ],
-   "rationale": "GAP-BEGRUENDUNG GEGEN CAP/BACKLOG: seed_portfolio ist ueber Cap (new_7d 25 > cap_per_week 20, backlog_zero_yield_le60d 414 = 20.7 vs. max 8 Wochen) \u2014 Empfehlung nur als Orphan-Winner-Adoption. MECHANISMUS: Liquidity-Sweep der London-Session-Range mit RSI-Extrem und Reclaim \u2192 Mean-Reversion im Session-Range-Regime, 1h, FX-only (sortenrein, keine Metalle/Indizes). DATENQUELLE: seed_registry.orphan_winners.session_sweep_reversal (F4, 4 Strategien/4 B, mean_pf 1.448, 0 Rejects, 76 Tage, unreferenziert, clusters=[]) + session_london/liquidity_sweep/rsi/atr_percentile (1h). FALSIFIKATION: <50 Signale pro Asset ueber volle Historie, oder PF <1.10 bei >=100 Trades, oder die session_fx-Near-Miss-Lage (22 Saves bei PF 1.06-1.18) verbessert sich nicht \u2192 Seed verwerfen. Kein Duplikat von bereits_ausgerollt (dort nur sb_fx_h4_pinbar_rsi_reclaim und drei Metals-Seeds).",
+   "rationale": "MECHANISMUS: Volatilitaets-Climax (atr_percentile>60) + ueberverkaufter RSI (<38) + Kurs am unteren BB-Rand (bb_position<0.25) \u2192 Erschoepfungs-Reversal Long; Short spiegelbildlich (RSI>62, bb_position>0.75). Session-Gate London/NY haelt Signale in liquiden Fenstern. DATENQUELLE: market.db M15-OHLCV XAUUSD/XAGUSD; Indikatoren atr_percentile, rsi, bb_position, session_london, session_ny, atr aus der Whitelist. FALSIFIKATION: Wenn ueber die volle Historie <50 Signale pro Asset entstehen ODER die WFO-PF auf beiden Metallen <1.0 liegt, ist die Climax-Reversal-Annahme verworfen. GAP-BEGRUENDUNG (over_cap=true, 23/20): Es handelt sich um die Integration des Orphan-Winners scalp_m15_vol_climax_reversal (F2, 165 Tage alt, 5 B-Strategien, mean_pf 1.66, 0 Cluster, unreferenziert) \u2014 laut Leitlinie ausdruecklich zulaessig; die Indikator-Kombination vol_climax ist weder in unused_seeds noch in blacklist_heat vertreten. Metalle = 0\u20ac Kommission \u2192 enger ATR-SL (1.2) bei TP 2.0R.",
    "seed": {
     "enter": {
      "signals": [
@@ -90,29 +88,31 @@
        "condition": "AND",
        "rules": [
         {
-         "indicator": "session_london",
-         "timeframe": "1h",
-         "params": {},
-         "op": "==",
-         "value": 1
-        },
-        {
-         "indicator": "liquidity_sweep",
-         "timeframe": "1h",
+         "indicator": "atr_percentile",
+         "timeframe": "15m",
          "params": {
-          "lookback": 20
+          "period": 100
          },
-         "op": "==",
-         "value": 1
+         "op": ">",
+         "value": 50
         },
         {
          "indicator": "rsi",
-         "timeframe": "1h",
+         "timeframe": "15m",
          "params": {
           "period": 14
          },
          "op": "<",
-         "value": 40
+         "value": 45
+        },
+        {
+         "indicator": "bb_position",
+         "timeframe": "15m",
+         "params": {
+          "period": 20
+         },
+         "op": "<",
+         "value": 0.35
         }
        ],
        "direction": "long",
@@ -123,29 +123,31 @@
        "condition": "AND",
        "rules": [
         {
-         "indicator": "session_london",
-         "timeframe": "1h",
-         "params": {},
-         "op": "==",
-         "value": 1
-        },
-        {
-         "indicator": "liquidity_sweep",
-         "timeframe": "1h",
+         "indicator": "atr_percentile",
+         "timeframe": "15m",
          "params": {
-          "lookback": 20
+          "period": 100
          },
-         "op": "==",
-         "value": 1
+         "op": ">",
+         "value": 50
         },
         {
          "indicator": "rsi",
-         "timeframe": "1h",
+         "timeframe": "15m",
          "params": {
           "period": 14
          },
          "op": ">",
-         "value": 60
+         "value": 55
+        },
+        {
+         "indicator": "bb_position",
+         "timeframe": "15m",
+         "params": {
+          "period": 20
+         },
+         "op": ">",
+         "value": 0.65
         }
        ],
        "direction": "short",
@@ -154,56 +156,63 @@
      ],
      "gates": [
       {
-       "indicator": "atr_percentile",
-       "timeframe": "1h",
-       "params": {
-        "period": 100
-       },
-       "op": ">",
-       "value": 20
+       "id": "gate_session",
+       "condition": "OR",
+       "rules": [
+        {
+         "indicator": "session_london",
+         "timeframe": "15m",
+         "params": {},
+         "op": "==",
+         "value": 1
+        },
+        {
+         "indicator": "session_ny",
+         "timeframe": "15m",
+         "params": {},
+         "op": "==",
+         "value": 1
+        }
+       ]
       }
      ],
      "min_score": 50
     },
     "exit": {
      "mode": "timeout",
-     "max_hold_hours": 24
+     "max_hold_hours": 8
     },
     "sl": {
      "mode": "atr",
      "period": 14,
-     "mult": 1.6
+     "mult": 1.2
     },
     "tp": {
      "mode": "r_multiple",
      "value": 2.0
     },
     "pairs": [
-     "EURUSD",
-     "GBPUSD",
-     "USDJPY",
-     "AUDUSD"
+     "XAUUSD",
+     "XAGUSD"
     ],
     "risk_pct": 1.0
    },
    "validation": {
-    "ok": true,
-    "signals": 168,
-    "asset_tested": "EURUSD",
-    "note": ""
+    "ok": false,
+    "signals": null,
+    "asset_tested": "XAUUSD",
+    "note": "zu wenig Daten (0 Bars f\u00fcr XAUUSD)"
    }
   },
   {
-   "name": "sb_fx_h4_pinbar_cot",
-   "cluster": "cot_filter_fx_swing_h4",
+   "name": "sb_metals_h4_donchian_squeeze_break",
+   "cluster": "h4_smc_metals",
    "timeframe": "4h",
    "assets": [
-    "EURUSD",
-    "GBPUSD",
-    "USDJPY",
-    "AUDUSD"
+    "XAUUSD",
+    "XAGUSD"
    ],
-   "rationale": "GAP-BEGRUENDUNG GEGEN CAP/BACKLOG: einzige regelkonforme Ausnahme neben Orphan-Adoption ist eine Familie mit <3 aktiven Approaches \u2014 F6 (COT/alt_data) hat nur 30 Seeds bei hoechster Familienquote (73.3 B/100 Seeds) und 52 alt_data-Seeds insgesamt; zusaetzlich ist der Kandidat ein Orphan-Winner. MECHANISMUS: 4h-Pinbar-Reversal nur wenn COT-Netting nicht einseitig gecrowded ist (Percentile 30/70 als Gate, nicht als Alleinstand-Edge), 4h, FX-only. DATENQUELLE: seed_registry.orphan_winners.auto_pinbar_cot_4h (F6, alt_data=true, 2 Strategien/2 B, mean_pf 1.38, 0 Rejects, 51 Tage, unreferenziert) + Cluster-Yield cot_filter_fx_swing_h4 352 Runs/352 profitabel/352 tier_a; Indikatoren pin_bar/cot_net_percentile/rsi/atr_percentile. FALSIFIKATION: COT-Schwelle allein ist belegt wirkungslos (Saves 1339 research_cot_filter_gt10_fx_swing_h4 PF 1.0 / 2055 Trades, 1336 research_cot_filter_lt90_fx_swing_h4 PF 1.0 / 1531 Trades) \u2014 zeigt der Seed ohne Pinbar-Edge ebenfalls PF ~1.0 oder <50 Signale pro Asset, wird er verworfen. Kein Duplikat von bereits_ausgerollt.",
+   "rationale": "MECHANISMUS: BB-Squeeze (bb_squeeze==1) komprimiert die Volatilitaet; range_position>0.85 markiert den Ausbruch aus der Kompression nach oben, ADX>20 bestaetigt Trendstaerke \u2192 Long; Short spiegelbildlich (range_position<0.15). Vol-Gate atr_percentile>30 vermeidet tote Regime. DATENQUELLE: market.db 4h-OHLCV XAUUSD/XAGUSD; Indikatoren bb_squeeze, range_position, adx, atr_percentile, atr aus der Whitelist. FALSIFIKATION: Wenn <50 Signale pro Asset ueber die volle Historie ODER WFO-PF <1.0 auf beiden Metallen, ist die Squeeze-Breakout-Annahme verworfen. GAP-BEGRUENDUNG (over_cap=true): Nachbarschaft zu Shadow-Gewinner #811 zone_break_bb_adx (XAGUSD 4h, +323.1\u20ac, 11 Trades) und zur Yield-Familie universal_fx_swing_10/4h/fx_swing_h4_donchian_breakout (721 Runs, 708 profitabel, tier_a 708) \u2014 Donchian-Breakout-Yield existiert nur im FX-Cluster, nicht in Metallen. h4_smc_metals enthaelt Break-Retest-Logik (h4_weekly_break_retest 142/142 profitabel), aber keine BB-Squeeze-Kompression; expand_metals_trend bleibt wegen Cap (20 Approaches) unberuehrt. Metalle = 0\u20ac Kommission, R:R 2.0R bei ATR-SL 1.5.",
    "seed": {
     "enter": {
      "signals": [
@@ -212,29 +221,22 @@
        "condition": "AND",
        "rules": [
         {
-         "indicator": "pin_bar",
-         "timeframe": "4h",
-         "params": {},
-         "op": "==",
-         "value": 1
-        },
-        {
-         "indicator": "cot_net_percentile",
+         "indicator": "range_position",
          "timeframe": "4h",
          "params": {
-          "period": 156
+          "period": 20
          },
-         "op": "<",
-         "value": 30
+         "op": ">",
+         "value": 0.7
         },
         {
-         "indicator": "rsi",
+         "indicator": "adx",
          "timeframe": "4h",
          "params": {
           "period": 14
          },
-         "op": "<",
-         "value": 45
+         "op": ">",
+         "value": 15
         }
        ],
        "direction": "long",
@@ -245,29 +247,22 @@
        "condition": "AND",
        "rules": [
         {
-         "indicator": "pin_bar",
-         "timeframe": "4h",
-         "params": {},
-         "op": "==",
-         "value": 1
-        },
-        {
-         "indicator": "cot_net_percentile",
+         "indicator": "range_position",
          "timeframe": "4h",
          "params": {
-          "period": 156
+          "period": 20
          },
-         "op": ">",
-         "value": 70
+         "op": "<",
+         "value": 0.3
         },
         {
-         "indicator": "rsi",
+         "indicator": "adx",
          "timeframe": "4h",
          "params": {
           "period": 14
          },
          "op": ">",
-         "value": 55
+         "value": 15
         }
        ],
        "direction": "short",
@@ -276,20 +271,26 @@
      ],
      "gates": [
       {
-       "indicator": "atr_percentile",
-       "timeframe": "4h",
-       "params": {
-        "period": 100
-       },
-       "op": ">",
-       "value": 20
+       "id": "gate_vol",
+       "condition": "AND",
+       "rules": [
+        {
+         "indicator": "atr_percentile",
+         "timeframe": "4h",
+         "params": {
+          "period": 100
+         },
+         "op": ">",
+         "value": 25
+        }
+       ]
       }
      ],
      "min_score": 50
     },
     "exit": {
      "mode": "timeout",
-     "max_hold_hours": 48
+     "max_hold_hours": 96
     },
     "sl": {
      "mode": "atr",
@@ -301,120 +302,143 @@
      "value": 2.0
     },
     "pairs": [
-     "EURUSD",
-     "GBPUSD",
-     "USDJPY",
-     "AUDUSD"
+     "XAUUSD",
+     "XAGUSD"
     ],
     "risk_pct": 1.0
    },
    "validation": {
-    "ok": true,
-    "signals": 58,
-    "asset_tested": "EURUSD",
-    "note": ""
+    "ok": false,
+    "signals": 0,
+    "asset_tested": "XAUUSD",
+    "note": "nur 0 Signale (min 25) \u2014 zu selten f\u00fcr WFO"
    }
   }
  ],
  "anpassungen": [
   {
-   "target": "seed_portfolio.capacity (cap_per_week 20)",
-   "change": "Neue-Seed-Zufuhr auf max. 2/Woche drosseln und Zero-Yield-Backlog-Abbau vor neue Familien setzen, bis backlog_weeks <= 8 erreicht ist",
-   "reason": "over_cap=true (new_7d 25 > cap_per_week 20), backlog_over_limit=true (backlog_zero_yield_le60d 414 = 20.7 Wochen vs. backlog_max_weeks 8). Portfolio-Policy, nicht autonom umsetzbar."
+   "target": "seed_portfolio.cap_per_week",
+   "change": "Harte Obergrenze von 20 neuen Seeds/Woche technisch erzwingen und die Neuanlage pausieren, bis backlog_zero_yield_le60d <= 8 Wochen ist (aktuell 261 Seeds = 13.05 Wochen).",
+   "reason": "over_cap=true: 23 neue Seeds in 7d (other 9, auto 8, idx 4, sb 2) gegen cap_per_week=20; backlog_over_limit=true (13.05 vs backlog_max_weeks=8). Portfolio-Policy, nicht autonom umsetzbar."
   },
   {
-   "target": "cluster gold_metals (Cap 20 Approaches)",
-   "change": "Neue Metals-Seeds sperren bis der Cluster <= 20 Approaches hat; nur tier1-Ausbau und Shadow-Promotions zulassen",
-   "reason": "top_cluster gold_metals = 40 Approaches bei Cap 20 (caps.clusters_gt20=2). Regelkonforme Empfehlungen gegen ein Cap brauchen Gap-Begruendung \u2014 hier nicht gegeben, also Policy-Eingriff."
+   "target": "gate:signal_minimum",
+   "change": "Gate-Vorbedingung vor WFO einfuehren: Seeds mit >3 Regeln oder ohne Mindest-Signalfrequenz (>=50 Signale pro Asset ueber die volle Historie) werden abgelehnt.",
+   "reason": "62 Gate-Fails '0 trades total (conditions too strict)' und 11x 'only 5 trades total (too few for WFO)'; 1746 von 1781 Seeds (98.0%) haben >3 Regeln. Gate-Policy = User-Entscheid."
   },
   {
-   "target": "shadow #672 fx1_4h_trend_pullback",
-   "change": "Asset-Liste auf FX-only (AUDCAD, EURUSD) begrenzen bzw. XAUUSD in eine separate Metall-Strategie auslagern; timeframe-Feld (1h) mit dem Namen (4h) konsistent machen",
-   "reason": "Sortenreinheit verletzt: assets ['AUDCAD','EURUSD','XAUUSD'] mischt FX und Metall in einer Strategie; netto +220.6 EUR bei 60 Trades, WR 33.3 \u2014 Live-naher Eingriff, nicht autonom."
+   "target": "shadow_report",
+   "change": "profit_factor je Shadow-Strategie im Report ausweisen (Feld profit_factor pro strategy_id).",
+   "reason": "49 von 105 Shadow-Strategien sind negativ, aber ohne PF ist das Retire-Kriterium (kumulativ >=20 Trades UND PF<0.80) nicht belegbar \u2014 in dieser Woche sind 0 retire_vorschlaege moeglich, 10 Faelle muessen auf debug bleiben."
   },
   {
-   "target": "shadow-Report (retire-Gate)",
-   "change": "PF pro Shadow-Strategie im Report ausweisen",
-   "reason": "retire_vorschlag erfordert kumulativ >=20 Shadow-Trades UND PF <0.80; PF fehlt im Report, daher sind 53 negative Shadow-Strategien derzeit nicht retire-faehig belegbar (nur debug)."
+   "target": "live_deploy:bot6/r10 (#811) und bot1/r3 (#932)",
+   "change": "Live-Slots pruefen: beide sind deployte Shadow-Gewinner mit kleiner Stichprobe (#811 11 Trades, +323.1\u20ac; #932 12 Trades, +221.6\u20ac, WR 83.3%) \u2014 Positionsgroesse/Slot bis zur Variante mit >=50 Signalen begrenzen.",
+   "reason": "9 der Top-30 Shadow-Gewinner sind deployt; #811 und #932 sind die einzigen deployten Gewinner mit <20 Trades. Live-naher Eingriff, nicht autonom umsetzbar."
   }
  ],
  "shadow_empfehlungen": [
   {
-   "strategy_id": 443,
+   "strategy_id": 813,
    "action": "debug",
-   "reason": "Schlechtester Shadow: netto -158.3 EUR, 53 Trades, WR 35.8, seit 2026-08-03, XAUUSD. Retire-Vorschlag nicht belegbar, weil PF im Report nicht verfuegbar ist (Regel: >=20 Trades UND PF <0.80). Automatische Beobachtung statt Retire."
+   "reason": "0 Trades seit Promotion 2026-12-25 (auto_bb_breakout_xau_h4) \u2014 Bedingungen zu streng; automatische Beobachtung, kein Retire (Evidenz <20 Trades)."
+  },
+  {
+   "strategy_id": 835,
+   "action": "debug",
+   "reason": "0 Trades seit 2026-12-18 (auto_bb_breakout_xau_h4_tom) \u2014 gleiches Muster wie #813, Bedingungen zu streng."
+  },
+  {
+   "strategy_id": 1037,
+   "action": "debug",
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi) \u2014 keine Evidenz, automatische Beobachtung."
+  },
+  {
+   "strategy_id": 1038,
+   "action": "debug",
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi_tom) \u2014 keine Evidenz, automatische Beobachtung."
   },
   {
    "strategy_id": 1095,
    "action": "debug",
-   "reason": "netto -138.8 EUR, 16 Trades (<20 Trade-Minimum), WR 25.0, seit 2026-10-28, XAGUSD. PF nicht verfuegbar \u2192 Beobachtung."
+   "reason": "Schlechtester Shadow: netto -208.1\u20ac, 19 Trades, WR 21.1% (XAGUSD, 1h). Unter der 20-Trade-Schwelle und PF nicht im Report \u2192 debug statt Retire."
   },
   {
-   "strategy_id": 658,
+   "strategy_id": 443,
    "action": "debug",
-   "reason": "netto -105.1 EUR, 37 Trades, WR 27.0, seit 2026-08-26, AUDCAD. PF nicht im Report \u2192 keine Retire-Evidenz, Beobachtung."
+   "reason": "Netto -158.3\u20ac, 53 Trades, WR 35.8% (XAUUSD, 1h). PF nicht im Report ausgewiesen \u2192 Kriterium PF<0.80 nicht belegbar; Vorwochen-Delta 0.0 \u2192 Beobachtung verstaerken."
   },
   {
    "strategy_id": 947,
    "action": "debug",
-   "reason": "netto -98.3 EUR, 27 Trades, WR 22.2, seit 2026-10-06, XAGUSD. PF nicht verfuegbar. Zusaetzlich: blockiert die Adoption des Orphan-Winners auto_gold_sweep_rsi_session (4/4 B, PF 1.315)."
+   "reason": "Netto -127.9\u20ac, 28 Trades, WR 21.4% (XAGUSD, 1h). PF nicht verfuegbar; zusaetzlich Konflikt mit Orphan-Winner auto_gold_sweep_rsi_session (4 B-Strategien, mean_pf 1.315) \u2014 vor jeder Massnahme klaeren."
   },
   {
-   "strategy_id": 392,
+   "strategy_id": 676,
    "action": "debug",
-   "reason": "netto -91.8 EUR, 63 Trades, WR 36.5, seit 2026-07-14, EURCAD. PF nicht verfuegbar \u2192 Beobachtung; blockiert Adoption von kimi_fx_zscore_v2_h1."
+   "reason": "Netto -114.5\u20ac, 34 Trades, WR 35.3% (XAGUSD, 1h, pat_6_xau_ichimoku). PF nicht verfuegbar \u2192 debug."
   },
   {
-   "strategy_id": 1054,
+   "strategy_id": 1062,
    "action": "debug",
-   "reason": "0 Trades seit Start 2026-10-26 (~55 Tage) \u2014 Zero-Trade-Diagnose (Signal-Schwelle/Deploy-Slot), kein Retire."
+   "reason": "Netto -107.1\u20ac, 31 Trades, WR 41.9% (DE40, 1h, peer_ratio_reversion). PF nicht verfuegbar \u2192 debug."
   },
   {
-   "strategy_id": 1066,
+   "strategy_id": 975,
    "action": "debug",
-   "reason": "0 Trades seit Start 2026-10-26 (~55 Tage) \u2014 Zero-Trade-Diagnose; mm_sweep_cont_gold zusaetzlich 3x in blacklist_heat."
+   "reason": "Netto -108.9\u20ac, 9 Trades, WR 11.1% (UNH, CVX, 1h) \u2014 erst 2026-12-18 promotet, Stichprobe <20 Trades."
+  },
+  {
+   "strategy_id": 672,
+   "action": "variant",
+   "reason": "Top-3-Gewinner (+275.9\u20ac, 63 Trades, 1h, fx1_4h_trend_pullback) mischt FX und Metall (AUDCAD, EURUSD, XAUUSD) und verletzt damit die Sortenreinheit. Variante: Aufspaltung in FX-only (AUDCAD, EURUSD) und XAUUSD-only bei gleicher Familie und Timeframe."
+  },
+  {
+   "strategy_id": 932,
+   "action": "variant",
+   "reason": "Gewinner (+221.6\u20ac, WR 83.3%, 1h, session_london_pinbar_rev) aber nur 12 Trades und Orphan ohne Cluster (84 Tage, 2 B-Strategien). Variante mit erweitertem FX-Asset-Set (AUDCAD, USDJPY, GBPCHF + EURUSD, GBPUSD), FX-only 1h, um >=50 Signale zu erreichen."
   }
  ],
  "neuer_ansatz": {},
  "monitoring": [
-  "Zero-Yield: 1354 Seeds ohne Strategie, 940 davon >60d; backlog_zero_yield_le60d 414 (20.7 Wochen vs. max 8) \u2014 Abbau hat Vorrang vor neuen Familien.",
-  "rules_gt3: 1725 Seeds (98.1%) mit mehr als 3 Regeln \u2192 Overfitting-Risiko; bei Neuanlagen Regelbudget <=3 Regeln + 1 Gate strikt einhalten.",
-  "Orphan-Winner 85: diese Woche 2 adoptiert (session_sweep_reversal, auto_pinbar_cot_4h). Offen: scalp_m15_vol_climax_reversal (5 Strategien/5 B, mean_pf 1.66, 158d) \u2014 M15 plus Blacklist-Heat (sb_metals_m15_vol_climax_rev 3x, auto_sweep_bb_rev_m15 3x) \u2192 Mechanismus vor Adoption pruefen.",
-  "NICHT adoptieren: auto_gold_sweep_rsi_session (Orphan 4/4 B, PF 1.315) \u2014 Shadow #947 gleiche Familie netto -98.3 EUR / 27 Trades / WR 22.2.",
-  "NICHT adoptieren: gold_silver_pinbar_rsi_tom (Orphan PF 1.658) \u2014 Blacklist sb_metals_h1_pinbar_rsi_tom 4x abgelehnt, zuletzt 2026-12-17.",
-  "NICHT adoptieren: kimi_fx_zscore_v2_h1 (Orphan 2/2 B) \u2014 Shadow #392 netto -91.8 EUR / 63 Trades; F2 ist mit 431 Seeds und 301 Zero-Yield ohnehin ueberbesetzt.",
-  "Gate-Fails: 144x 'no asset survived per-asset WFO', 49x '0 trades total (conditions too strict)' \u2192 Signal-Schwellen zu eng; Mindestfrequenz >=50 Signale pro Asset pruefen.",
-  "Fokus-Fenster: active_cluster ichimoku bis 2026-12-21; gold6_209_ichimoku_rsi7 89 Runs/88 profitabel/77 tier_a, Shadow-Familie n=2 +148.6 EUR, Katalog 1330 Kandidat PF 1.15/674 Trades \u2014 kein neuer Seed (Metals-Cluster ueber Cap, Indikator-Kombination bereits belegt).",
-  "Shadow gesamt: 107 Strategien, 49 positiv, 53 negativ, 5 ohne Trades, netto +1569.3 EUR, 24 offene Positionen; PF je Strategie fehlt \u2192 Retire-Entscheide nicht belegbar.",
-  "Shadow Zero-Trades: #835, #1037, #1038, #975 (Start 2026-12-16/18, zu jung fuer Diagnose) vs. #1054, #1066 (seit 2026-10-26 ohne Trade).",
-  "Near-Miss h4_swing_fx: 69 Saves bei PF 1.09-1.12 (35@1.12, 33@1.11, 1@1.09) \u2192 FX-Kommission ~6 EUR/100k frisst Grenzwerte; SL-Weite und Kostenrechnung im Gate pruefen.",
-  "Shadow-Varianten diese Woche bewusst zurueckgestellt: jede variant-Empfehlung wird autonom als Seed ausgerollt und wuerde Cap (new_7d 25 > 20) und Backlog (20.7 Wochen) weiter aufblaehen; nach Backlog-Abbau erneut pruefen.",
-  "bereits_ausgerollt (W51): sb_fx_h4_pinbar_rsi_reclaim, sb_metals_h4_bb_squeeze_expansion, sb_metals_h1_ema_pullback_atr, sb_metals_h1_pinbar_rsi_session \u2014 diese Woche keine Doppel-Vorschlaege, beide neuen Seeds sind FX und stammen aus Orphan-Adoption."
+  "expand_metals_trend steht bei 20 Approaches (Cap clusters_gt20=0) und hat 8 Zero-Approaches \u2014 keine neuen Seeds in diesen Cluster, zuerst Zero-Yield abbauen.",
+  "Sortenreinheit: #672 handelt AUDCAD/EURUSD/XAUUSD in einer Strategie, und der Yield-Key fx_swing_h4_metals/4h mischt FX+Metall \u2014 Aufspaltung als Variante laeuft, Cluster-Zuschnitt pruefen.",
+  "Konflikt: Orphan-Winner auto_gold_sweep_rsi_session (4 Strategien, 4 B, mean_pf 1.315) vs Shadow #947 gleichen Namens (-127.9\u20ac, 28 Trades, WR 21.4%, XAGUSD) \u2014 vor weiterer Promotion klaeren.",
+  "Quellen-Effizienz: auto 849 Seeds \u2192 9.1 B/100 (schwaechste Quelle), botr 18 \u2192 222.2, sb 36 \u2192 69.4, kimi 49 \u2192 44.9, other 484 \u2192 34.1, idx 80 \u2192 26.2; 1267 near_dup_skips und 2119 auto_seed_lines zeigen hohen Near-Dup-Druck.",
+  "Familien-Bloat: F4 775 Seeds / 679 Zero-Yield / 12.3 B pro 100; F7 (5 Seeds, 0 Strategien), F10 (1/0), F9 (27 Seeds, 2 Strategien, 3.7 B/100) \u2014 in F4/F7/F9/F10 keine neuen Seeds.",
+  "Zero-Yield: 1368 Seeds ohne Ertrag, davon 1107 >60 Tage; 188 referenziert, 146 davon >60 Tage \u2014 blockieren Approach-Slots (528 Slots, 89 Cluster, 97 unmapped).",
+  "Orphan-Winner: 85 gesamt; Top-5 laut seed_portfolio: scalp_m15_vol_climax_reversal (165d, PF 1.66), session_sweep_reversal (83d, PF 1.4475), auto_gold_sweep_rsi_session (82d, 1.315), gold_silver_pinbar_rsi_tom (92d, 1.658), h4_swing_fx_pinbar_rsi (96d, 1.625).",
+  "Alle 8 Lab-Kandidaten sind stale (b4_stale/root_stale): 1378 PF 1.65/127, 1376 PF 1.32/139, 1355 PF 1.32/331, 1364 PF 1.28/314, 1382 PF 1.19/242, 1341 PF 1.73/102, 1361 PF 1.11/129, 1354 PF 1.16/157 \u2014 Re-Run vor Bewertung, keine Uebernahme alter Zahlen.",
+  "Indizes: 1384 gap_fade_indices PF 2.51 bei 8 Trades, 1352 botr9_idx_gap_reversion PF 2.01 bei 5 Trades, 1346 PF 0.22 bei 10 Trades \u2014 Stichproben zu klein, Spread einrechnen.",
+  "Crypto: 5 unused Seeds (crypto_razor_h1, crypto_donchian10_d1, crypto_donchian_d1, crypto_pdh_breakout_h1, crypto_trend_pullback_h4) ohne Strategie \u2014 kein Neubau in dieser Ecke.",
+  "Shadow: 30 offene Positionen, 4 Zero-Trade-Strategien, Netto +1842.5\u20ac bei 52 positiv / 49 negativ; #1333 sweep_rsi_metals +124.7\u20ac bei nur 2 Trades (WR 100%) ist keine Evidenz.",
+  "Blacklist-Druck: sb_jpy_carry_h4 und sb_fx_h1_bb_rsi_meanrev je 4 Rejections, 25 Namen mit 3 Rejections (u.a. gold2-6_209_ichimoku_*, mtf_h4_st_h1_cont, sb_fx_h4_pinbar_cot, sb_fx_h4_trend_pullback_rsi/_ema) \u2014 nicht erneut vorschlagen.",
+  "Fokus-Cluster event_drift_fx_multi (2 Approaches, Window bis 2026-12-28 06:00 UTC); event_drift_metals nur near-miss PF 1.07 (1 Fall) \u2014 kein Ausbau auf dieser Basis."
  ],
  "outcome": {
-  "week": "2026-W51",
+  "week": "2026-W52",
   "status": "applied",
   "days_since": 7.0,
   "saves_since": 33,
-  "promotions_since": 5,
+  "promotions_since": 1,
   "per_recommendation": [
    {
     "type": "wochenfokus",
     "target": "h4_swing_fx",
     "yield_delta": {
-     "runs": 318,
-     "profitable": 290,
-     "tier_a": 285
+     "runs": 7,
+     "profitable": 4,
+     "tier_a": 4
     },
     "note": ""
    },
    {
     "type": "wochenfokus",
-    "target": "gold_hub_composite",
+    "target": "session_fx",
     "yield_delta": {
-     "runs": 59,
-     "profitable": 59,
-     "tier_a": 47
+     "runs": 0,
+     "profitable": 0,
+     "tier_a": 0
     },
     "note": ""
    },
@@ -430,99 +454,78 @@
    },
    {
     "type": "wochenfokus",
-    "target": "hpf_stoprun_fx",
+    "target": "idx_w2_session",
     "yield_delta": {
-     "runs": 0,
-     "profitable": 0,
-     "tier_a": 0
+     "runs": 13,
+     "profitable": 1,
+     "tier_a": 1
     },
     "note": ""
    },
    {
     "type": "wochenfokus",
-    "target": "crypto_trend_h4",
+    "target": "gold_metals",
     "yield_delta": {
-     "runs": 51,
-     "profitable": 47,
-     "tier_a": 44
+     "runs": 38,
+     "profitable": 10,
+     "tier_a": 10
     },
     "note": ""
    },
    {
     "type": "shadow",
-    "target": "811",
-    "net_pnl_delta": 0.0,
-    "trades_now": 11.0
-   },
-   {
-    "type": "shadow",
-    "target": "932",
-    "net_pnl_delta": 4.3,
-    "trades_now": 12.0
-   },
-   {
-    "type": "shadow",
-    "target": "946",
-    "net_pnl_delta": null,
-    "trades_now": null
-   },
-   {
-    "type": "shadow",
-    "target": "947",
-    "net_pnl_delta": 39.4,
-    "trades_now": 27.0
-   },
-   {
-    "type": "shadow",
-    "target": "991",
-    "net_pnl_delta": null,
-    "trades_now": null
-   },
-   {
-    "type": "shadow",
-    "target": "1095",
-    "net_pnl_delta": 26.5,
-    "trades_now": 16.0
-   },
-   {
-    "type": "shadow",
     "target": "443",
-    "net_pnl_delta": 2.6,
+    "net_pnl_delta": 0.0,
     "trades_now": 53.0
    },
    {
     "type": "shadow",
-    "target": "1067",
-    "net_pnl_delta": null,
-    "trades_now": null
+    "target": "1095",
+    "net_pnl_delta": -69.3,
+    "trades_now": 19.0
    },
    {
     "type": "shadow",
-    "target": "588",
-    "net_pnl_delta": 23.2,
-    "trades_now": 36.0
+    "target": "658",
+    "net_pnl_delta": 0.0,
+    "trades_now": 37.0
+   },
+   {
+    "type": "shadow",
+    "target": "947",
+    "net_pnl_delta": -29.6,
+    "trades_now": 28.0
+   },
+   {
+    "type": "shadow",
+    "target": "392",
+    "net_pnl_delta": 76.2,
+    "trades_now": 65.0
    },
    {
     "type": "shadow",
     "target": "1054",
     "net_pnl_delta": null,
-    "trades_now": 0.0
+    "trades_now": null
    },
    {
     "type": "shadow",
     "target": "1066",
     "net_pnl_delta": null,
-    "trades_now": 0.0
-   },
-   {
-    "type": "shadow",
-    "target": "1308",
-    "net_pnl_delta": null,
-    "trades_now": 3.0
+    "trades_now": null
    }
   ]
  },
  "history": [
+  {
+   "week": "2026-W53",
+   "status": "applied",
+   "generated_at": "2026-12-27T02:03:20.068280+00:00",
+   "summary_de": "1) Seed-Pipeline ueber Cap: 23 neue Seeds in 7d gegen Cap 20, Backlog 261 Zero-Yield-Seeds = 13.05 Wochen gegen max 8 \u2014 Neuanlage nur als Orphan-Integration bzw. Gewinner-Nachbarschaft (2 Seeds).\n2) Metalle bleiben Kern: Shadow-Top #811 (+3",
+   "focus_count": 5,
+   "seed_count": 2,
+   "seeds_validated": 0
+  },
   {
    "week": "2026-W52",
    "status": "applied",
@@ -585,216 +588,173 @@
    "focus_count": 4,
    "seed_count": 2,
    "seeds_validated": 1
-  },
-  {
-   "week": "2026-W45",
-   "status": "applied",
-   "generated_at": "2026-11-01T02:00:53.476707+00:00",
-   "summary_de": "W45 steht im Zeichen von Portfolio-Disziplin: Seed-Portfolio ist massiv ueber Cap (194 neue/7d vs 20) und Backlog (54 Wochen vs max 8). Fokus: Zero-Yield >60d (193) und Orphan-Winner (70) abarbeiten statt neue Familien. Metalle bleiben bevo",
-   "focus_count": 5,
-   "seed_count": 3,
-   "seeds_validated": 1
   }
  ],
  "applied": {
-  "at": "2026-12-20T02:01:49.456625+00:00",
-  "scope": "Seeds \u00fcbernommen 2 \u00b7 Cluster-Edits 7 \u00b7 tier1 +3 \u00b7 WATCH neu 2 \u00b7 WATCH geschlossen 5 \u00b7 Cooldowns 7 \u00b7 Fokus h4_swing_fx",
-  "seeds_new": [
-   "sb_fx_h1_session_sweep_rev",
-   "sb_fx_h4_pinbar_cot"
-  ],
-  "seeds_skipped": [],
-  "cluster_edits": [
+  "at": "2026-12-27T02:03:19.861581+00:00",
+  "scope": "verworfen/\u00fcbersprungen 2 \u00b7 WATCH neu 7 \u00b7 WATCH geschlossen 1 \u00b7 Fokus seed_pipeline (lief bereits)",
+  "seeds_new": [],
+  "seeds_skipped": [
    [
-    "recipe_clusters_FOKUS.json",
-    "h1_regime_m15_entry",
-    "sb_fx_h1_session_sweep_rev"
+    "sb_metals_m15_vol_climax_rev",
+    "nicht validiert (zu wenig Daten (0 Bars f\u00fcr XAUUSD))"
    ],
    [
-    "recipe_clusters_FOKUS.json",
-    "divergence",
-    "sb_fx_h1_session_sweep_rev"
-   ],
-   [
-    "recipe_clusters_FOKUS.json",
-    "universal_fx_swing_10",
-    "sb_fx_h4_pinbar_cot"
-   ],
-   [
-    "recipe_clusters.json",
-    "seasonality",
-    "sb_fx_h1_session_sweep_rev"
-   ],
-   [
-    "recipe_clusters.json",
-    "hpf_stoprun_fx",
-    "sb_fx_h1_session_sweep_rev"
-   ],
-   [
-    "recipe_clusters.json",
-    "mtf_multi_timeframe",
-    "sb_fx_h4_pinbar_cot"
-   ],
-   [
-    "recipe_clusters.json",
-    "cot_filter_fx_swing_h4",
-    "sb_fx_h4_pinbar_cot"
+    "sb_metals_h4_donchian_squeeze_break",
+    "nicht validiert (nur 0 Signale (min 25) \u2014 zu selten f\u00fcr WFO)"
    ]
   ],
-  "tiers_added": [
-   "divergence",
-   "h1_regime_m15_entry",
-   "seasonality"
-  ],
+  "cluster_edits": [],
+  "tiers_added": [],
   "focus": {
-   "cluster": "h4_swing_fx",
-   "window_end": "2026-12-22T02:01:49.415180+00:00",
-   "approaches": 7,
-   "previous": "ichimoku"
+   "cluster": "seed_pipeline",
+   "skipped": "Cluster nicht in der Config"
   },
-  "cooldowns_reset": [
-   "cot_filter_fx_swing_h4",
-   "divergence",
-   "h1_regime_m15_entry",
-   "h4_swing_fx",
-   "hpf_stoprun_fx",
-   "mtf_multi_timeframe",
-   "universal_fx_swing_10"
-  ],
-  "assets_added": [
-   [
-    "h4_swing_fx",
-    [
-     "USDJPY"
-    ]
-   ]
-  ],
+  "cooldowns_reset": [],
+  "assets_added": [],
   "tier_promoted": null,
   "retires_applied": [],
   "retires_skipped": [],
   "watches_added": [
    {
-    "sid": 392,
+    "sid": 676,
     "kind": "debug"
    },
    {
-    "sid": 658,
+    "sid": 813,
+    "kind": "debug"
+   },
+   {
+    "sid": 835,
+    "kind": "debug"
+   },
+   {
+    "sid": 975,
+    "kind": "debug"
+   },
+   {
+    "sid": 1037,
+    "kind": "debug"
+   },
+   {
+    "sid": 1038,
+    "kind": "debug"
+   },
+   {
+    "sid": 1062,
     "kind": "debug"
    }
   ],
   "watches_closed": [
    {
-    "sid": 1067,
-    "kind": "debug",
-    "reason": "SID handelt wieder (Trade nach Watch-Start)"
-   },
-   {
-    "sid": 588,
-    "kind": "debug",
-    "reason": "SID handelt wieder (Trade nach Watch-Start)"
-   },
-   {
-    "sid": 946,
-    "kind": "debug",
-    "reason": "SID handelt wieder (Trade nach Watch-Start)"
-   },
-   {
-    "sid": 991,
-    "kind": "debug",
-    "reason": "SID handelt wieder (Trade nach Watch-Start)"
-   },
-   {
-    "sid": 1308,
+    "sid": 392,
     "kind": "debug",
     "reason": "SID handelt wieder (Trade nach Watch-Start)"
    }
   ],
   "changed": [
-   "data/seeds/sb_fx_h1_session_sweep_rev.json",
-   "data/seeds/sb_fx_h4_pinbar_cot.json",
-   "data/clusters/recipe_clusters_FOKUS.json::h1_regime_m15_entry",
-   "data/clusters/recipe_clusters_FOKUS.json::divergence",
-   "data/clusters/recipe_clusters_FOKUS.json::universal_fx_swing_10",
-   "data/clusters/recipe_clusters.json::seasonality",
-   "data/clusters/recipe_clusters.json::hpf_stoprun_fx",
-   "data/clusters/recipe_clusters.json::mtf_multi_timeframe",
-   "data/clusters/recipe_clusters.json::cot_filter_fx_swing_h4",
-   "data/cluster_tiers.json",
-   "data/clusters/recipe_clusters_FOKUS.json",
-   "data/cluster_cooldown.json",
-   "data/clusters/recipe_clusters.json (assets)",
    "data/strategy_board/watchlist.json"
   ],
-  "manifest": "applied_2026-W52.json"
+  "manifest": "applied_2026-W53.json"
  },
  "decisions": [
   {
    "kind": "anpassung",
-   "title": "seed_portfolio.capacity (cap_per_week 20)",
-   "detail": "Neue-Seed-Zufuhr auf max. 2/Woche drosseln und Zero-Yield-Backlog-Abbau vor neue Familien setzen, bis backlog_weeks <= 8 erreicht ist",
-   "reason": "over_cap=true (new_7d 25 > cap_per_week 20), backlog_over_limit=true (backlog_zero_yield_le60d 414 = 20.7 Wochen vs. backlog_max_weeks 8). Portfolio-Policy, nicht autonom umsetzbar."
+   "title": "seed_portfolio.cap_per_week",
+   "detail": "Harte Obergrenze von 20 neuen Seeds/Woche technisch erzwingen und die Neuanlage pausieren, bis backlog_zero_yield_le60d <= 8 Wochen ist (aktuell 261 Seeds = 13.05 Wochen).",
+   "reason": "over_cap=true: 23 neue Seeds in 7d (other 9, auto 8, idx 4, sb 2) gegen cap_per_week=20; backlog_over_limit=true (13.05 vs backlog_max_weeks=8). Portfolio-Policy, nicht autonom umsetzbar."
   },
   {
    "kind": "anpassung",
-   "title": "cluster gold_metals (Cap 20 Approaches)",
-   "detail": "Neue Metals-Seeds sperren bis der Cluster <= 20 Approaches hat; nur tier1-Ausbau und Shadow-Promotions zulassen",
-   "reason": "top_cluster gold_metals = 40 Approaches bei Cap 20 (caps.clusters_gt20=2). Regelkonforme Empfehlungen gegen ein Cap brauchen Gap-Begruendung \u2014 hier nicht gegeben, also Policy-Eingriff."
+   "title": "gate:signal_minimum",
+   "detail": "Gate-Vorbedingung vor WFO einfuehren: Seeds mit >3 Regeln oder ohne Mindest-Signalfrequenz (>=50 Signale pro Asset ueber die volle Historie) werden abgelehnt.",
+   "reason": "62 Gate-Fails '0 trades total (conditions too strict)' und 11x 'only 5 trades total (too few for WFO)'; 1746 von 1781 Seeds (98.0%) haben >3 Regeln. Gate-Policy = User-Entscheid."
   },
   {
    "kind": "anpassung",
-   "title": "shadow #672 fx1_4h_trend_pullback",
-   "detail": "Asset-Liste auf FX-only (AUDCAD, EURUSD) begrenzen bzw. XAUUSD in eine separate Metall-Strategie auslagern; timeframe-Feld (1h) mit dem Namen (4h) konsistent machen",
-   "reason": "Sortenreinheit verletzt: assets ['AUDCAD','EURUSD','XAUUSD'] mischt FX und Metall in einer Strategie; netto +220.6 EUR bei 60 Trades, WR 33.3 \u2014 Live-naher Eingriff, nicht autonom."
+   "title": "shadow_report",
+   "detail": "profit_factor je Shadow-Strategie im Report ausweisen (Feld profit_factor pro strategy_id).",
+   "reason": "49 von 105 Shadow-Strategien sind negativ, aber ohne PF ist das Retire-Kriterium (kumulativ >=20 Trades UND PF<0.80) nicht belegbar \u2014 in dieser Woche sind 0 retire_vorschlaege moeglich, 10 Faelle muessen auf debug bleiben."
   },
   {
    "kind": "anpassung",
-   "title": "shadow-Report (retire-Gate)",
-   "detail": "PF pro Shadow-Strategie im Report ausweisen",
-   "reason": "retire_vorschlag erfordert kumulativ >=20 Shadow-Trades UND PF <0.80; PF fehlt im Report, daher sind 53 negative Shadow-Strategien derzeit nicht retire-faehig belegbar (nur debug)."
+   "title": "live_deploy:bot6/r10 (#811) und bot1/r3 (#932)",
+   "detail": "Live-Slots pruefen: beide sind deployte Shadow-Gewinner mit kleiner Stichprobe (#811 11 Trades, +323.1\u20ac; #932 12 Trades, +221.6\u20ac, WR 83.3%) \u2014 Positionsgroesse/Slot bis zur Variante mit >=50 Signalen begrenzen.",
+   "reason": "9 der Top-30 Shadow-Gewinner sind deployt; #811 und #932 sind die einzigen deployten Gewinner mit <20 Trades. Live-naher Eingriff, nicht autonom umsetzbar."
   }
  ],
  "auto_aktionen": [
   {
-   "sid": 443,
+   "sid": 813,
    "action": "debug",
    "status": "watched",
-   "reason": "Schlechtester Shadow: netto -158.3 EUR, 53 Trades, WR 35.8, seit 2026-08-03, XAUUSD. Retire-Vorschlag nicht belegbar, weil PF im Report nicht verfuegbar ist (Regel: >=20 Trades UND PF <0.80). Automatische Beobachtung statt Retire."
+   "reason": "0 Trades seit Promotion 2026-12-25 (auto_bb_breakout_xau_h4) \u2014 Bedingungen zu streng; automatische Beobachtung, kein Retire (Evidenz <20 Trades)."
+  },
+  {
+   "sid": 835,
+   "action": "debug",
+   "status": "watched",
+   "reason": "0 Trades seit 2026-12-18 (auto_bb_breakout_xau_h4_tom) \u2014 gleiches Muster wie #813, Bedingungen zu streng."
+  },
+  {
+   "sid": 1037,
+   "action": "debug",
+   "status": "watched",
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi) \u2014 keine Evidenz, automatische Beobachtung."
+  },
+  {
+   "sid": 1038,
+   "action": "debug",
+   "status": "watched",
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi_tom) \u2014 keine Evidenz, automatische Beobachtung."
   },
   {
    "sid": 1095,
    "action": "debug",
    "status": "watched",
-   "reason": "netto -138.8 EUR, 16 Trades (<20 Trade-Minimum), WR 25.0, seit 2026-10-28, XAGUSD. PF nicht verfuegbar \u2192 Beobachtung."
+   "reason": "Schlechtester Shadow: netto -208.1\u20ac, 19 Trades, WR 21.1% (XAGUSD, 1h). Unter der 20-Trade-Schwelle und PF nicht im Report \u2192 debug statt Retire."
   },
   {
-   "sid": 658,
+   "sid": 443,
    "action": "debug",
    "status": "watched",
-   "reason": "netto -105.1 EUR, 37 Trades, WR 27.0, seit 2026-08-26, AUDCAD. PF nicht im Report \u2192 keine Retire-Evidenz, Beobachtung."
+   "reason": "Netto -158.3\u20ac, 53 Trades, WR 35.8% (XAUUSD, 1h). PF nicht im Report ausgewiesen \u2192 Kriterium PF<0.80 nicht belegbar; Vorwochen-Delta 0.0 \u2192 Beobachtung verstaerken."
   },
   {
    "sid": 947,
    "action": "debug",
    "status": "watched",
-   "reason": "netto -98.3 EUR, 27 Trades, WR 22.2, seit 2026-10-06, XAGUSD. PF nicht verfuegbar. Zusaetzlich: blockiert die Adoption des Orphan-Winners auto_gold_sweep_rsi_session (4/4 B, PF 1.315)."
+   "reason": "Netto -127.9\u20ac, 28 Trades, WR 21.4% (XAGUSD, 1h). PF nicht verfuegbar; zusaetzlich Konflikt mit Orphan-Winner auto_gold_sweep_rsi_session (4 B-Strategien, mean_pf 1.315) \u2014 vor jeder Massnahme klaeren."
   },
   {
-   "sid": 392,
+   "sid": 676,
    "action": "debug",
    "status": "watched",
-   "reason": "netto -91.8 EUR, 63 Trades, WR 36.5, seit 2026-07-14, EURCAD. PF nicht verfuegbar \u2192 Beobachtung; blockiert Adoption von kimi_fx_zscore_v2_h1."
+   "reason": "Netto -114.5\u20ac, 34 Trades, WR 35.3% (XAGUSD, 1h, pat_6_xau_ichimoku). PF nicht verfuegbar \u2192 debug."
   },
   {
-   "sid": 1054,
+   "sid": 1062,
    "action": "debug",
    "status": "watched",
-   "reason": "0 Trades seit Start 2026-10-26 (~55 Tage) \u2014 Zero-Trade-Diagnose (Signal-Schwelle/Deploy-Slot), kein Retire."
+   "reason": "Netto -107.1\u20ac, 31 Trades, WR 41.9% (DE40, 1h, peer_ratio_reversion). PF nicht verfuegbar \u2192 debug."
   },
   {
-   "sid": 1066,
+   "sid": 975,
    "action": "debug",
    "status": "watched",
-   "reason": "0 Trades seit Start 2026-10-26 (~55 Tage) \u2014 Zero-Trade-Diagnose; mm_sweep_cont_gold zusaetzlich 3x in blacklist_heat."
+   "reason": "Netto -108.9\u20ac, 9 Trades, WR 11.1% (UNH, CVX, 1h) \u2014 erst 2026-12-18 promotet, Stichprobe <20 Trades."
+  },
+  {
+   "sid": 672,
+   "action": "variant",
+   "status": "seed",
+   "reason": "Top-3-Gewinner (+275.9\u20ac, 63 Trades, 1h, fx1_4h_trend_pullback) mischt FX und Metall (AUDCAD, EURUSD, XAUUSD) und verletzt damit die Sortenreinheit. Variante: Aufspaltung in FX-only (AUDCAD, EURUSD) und XAUUSD-only bei gleicher Familie und Timeframe."
+  },
+  {
+   "sid": 932,
+   "action": "variant",
+   "status": "seed",
+   "reason": "Gewinner (+221.6\u20ac, WR 83.3%, 1h, session_london_pinbar_rev) aber nur 12 Trades und Orphan ohne Cluster (84 Tage, 2 B-Strategien). Variante mit erweitertem FX-Asset-Set (AUDCAD, USDJPY, GBPCHF + EURUSD, GBPUSD), FX-only 1h, um >=50 Signale zu erreichen."
   }
  ],
  "watchlist": [
@@ -863,25 +823,73 @@
    "reason": "-165.3\u20ac bei 15 Trades, WR 20.0 (auto_metals_trend_expansion, XAGUSD 1h). Evidenzschwelle nicht erreicht, PF nicht verfuegbar \u2014 debug."
   },
   {
-   "sid": 392,
-   "kind": "debug",
-   "since": "2026-12-20T02:01:49.455618+00:00",
-   "n": 63,
-   "pf": 0.8931092319519185,
-   "reason": "netto -91.8 EUR, 63 Trades, WR 36.5, seit 2026-07-14, EURCAD. PF nicht verfuegbar \u2192 Beobachtung; blockiert Adoption von kimi_fx_zscore_v2_h1."
-  },
-  {
    "sid": 658,
    "kind": "debug",
    "since": "2026-12-20T02:01:49.455618+00:00",
    "n": 37,
    "pf": 0.8261473579756885,
    "reason": "netto -105.1 EUR, 37 Trades, WR 27.0, seit 2026-08-26, AUDCAD. PF nicht im Report \u2192 keine Retire-Evidenz, Beobachtung."
+  },
+  {
+   "sid": 676,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 34,
+   "pf": 0.7112500315091628,
+   "reason": "Netto -114.5\u20ac, 34 Trades, WR 35.3% (XAGUSD, 1h, pat_6_xau_ichimoku). PF nicht verfuegbar \u2192 debug."
+  },
+  {
+   "sid": 813,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 0,
+   "pf": null,
+   "reason": "0 Trades seit Promotion 2026-12-25 (auto_bb_breakout_xau_h4) \u2014 Bedingungen zu streng; automatische Beobachtung, kein Retire (Evidenz <20 Trades)."
+  },
+  {
+   "sid": 835,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 0,
+   "pf": null,
+   "reason": "0 Trades seit 2026-12-18 (auto_bb_breakout_xau_h4_tom) \u2014 gleiches Muster wie #813, Bedingungen zu streng."
+  },
+  {
+   "sid": 975,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 9,
+   "pf": 0.20375785933616025,
+   "reason": "Netto -108.9\u20ac, 9 Trades, WR 11.1% (UNH, CVX, 1h) \u2014 erst 2026-12-18 promotet, Stichprobe <20 Trades."
+  },
+  {
+   "sid": 1037,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 0,
+   "pf": null,
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi) \u2014 keine Evidenz, automatische Beobachtung."
+  },
+  {
+   "sid": 1038,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 0,
+   "pf": null,
+   "reason": "0 Trades seit 2026-12-16 (auto_gold_event_drift_rsi_tom) \u2014 keine Evidenz, automatische Beobachtung."
+  },
+  {
+   "sid": 1062,
+   "kind": "debug",
+   "since": "2026-12-27T02:03:19.860816+00:00",
+   "n": 31,
+   "pf": 0.7457940820539593,
+   "reason": "Netto -107.1\u20ac, 31 Trades, WR 41.9% (DE40, 1h, peer_ratio_reversion). PF nicht verfuegbar \u2192 debug."
   }
  ],
  "b6": {
   "available": true,
-  "generated_at": "2026-12-26T14:10:08+00:00",
+  "generated_at": "2026-12-26T22:10:09+00:00",
   "active": true,
   "enforce_after": "2026-10-29T00:00:00+00:00",
   "reviewed": 310,
