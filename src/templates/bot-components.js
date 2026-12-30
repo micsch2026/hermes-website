@@ -3538,7 +3538,7 @@ function renderEquity(d) {
         if (base == null) base = v || 1;
         vals.push({ t: a.points[j].timestamp || a.points[j].date, v: v / base * 100 });
       }
-      series.push({ a: a, vals: vals });
+      series.push({ a: a, vals: vals, base: base });
     }
   } else {
     var wantLive = view === 'live';
@@ -3548,7 +3548,7 @@ function renderEquity(d) {
       var pv = _ptVal(pick.points[k]);
       if (pv != null) vv.push({ t: pick.points[k].timestamp || pick.points[k].date, v: pv });
     }
-    series.push({ a: pick, vals: vv });
+    series.push({ a: pick, vals: vv, base: vv.length ? vv[0].v : null });
   }
 
   // Union-Labels (ISO-Strings sortieren) + Werte zuordnen; Lücken bleiben null.
@@ -3714,20 +3714,44 @@ function renderEquity(d) {
     }
   });
 
-  // Fußzeile: Start/aktuell je Serie
+  // Fußzeile: Start/aktuell je Serie + Handelsergebnis ohne Kapitalbewegungen (30.12.2026)
   var foot = el(C.prefix + '-equity-summary');
   if (foot) {
+    var cfAll2 = Array.isArray(d.cashflows) ? d.cashflows : [];
+    var _flowsInWindow = function (ctid, t0, t1) {
+      if (!ctid || !t0 || !t1) return 0;
+      var e0 = Date.parse(t0), e1 = Date.parse(t1), sum = 0;
+      if (isNaN(e0) || isNaN(e1)) return 0;
+      for (var i = 0; i < cfAll2.length; i++) {
+        var c = cfAll2[i] || {};
+        if (String(c.ctid || '') !== String(ctid)) continue;
+        if (c.type !== 'EINZAHLUNG' && c.type !== 'AUSZAHLUNG' && c.type !== 'TRANSFER') continue;
+        var te = Date.parse(String(c.ts || ''));
+        if (!isNaN(te) && te >= e0 && te <= e1) sum += Number(c.eur || 0);
+      }
+      return sum;
+    };
     var bits = [];
     for (var f2 = 0; f2 < series.length; f2++) {
       var sr2 = series[f2], vv2 = sr2.vals;
       if (!vv2.length) continue;
       var firstV = vv2[0].v, lastV = vv2[vv2.length - 1].v;
       var chg = view === 'indexed' ? (lastV - 100) : (lastV - firstV);
+      var fNet = _flowsInWindow(sr2.a.ctid, vv2[0].t, vv2[vv2.length - 1].t);
+      var tradeChg = null;
+      if (Math.abs(fNet) >= 0.005) {
+        tradeChg = view === 'indexed'
+          ? (sr2.base ? chg - fNet / sr2.base * 100 : null)
+          : chg - fNet;
+      }
+      var extra = tradeChg == null ? ''
+        : (view === 'indexed' ? ' · Handel ' + _pct(tradeChg, true)
+                              : ' · Handel ' + _eur(tradeChg, true));
       bits.push((sr2.a.is_live ? '💰 Echtgeld' : '🧪 Demo') +
         (sr2.a.ctid ? ' ' + sr2.a.ctid : '') + ': ' +
         (view === 'indexed'
-          ? _pct(chg, true) + ' seit ' + _shortDate(vv2[0].t)
-          : _eur(lastV) + ' (' + _eur(chg, true) + ' seit ' + _shortDate(vv2[0].t) + ')'));
+          ? _pct(chg, true) + ' seit ' + _shortDate(vv2[0].t) + extra
+          : _eur(lastV) + ' (' + _eur(chg, true) + ' seit ' + _shortDate(vv2[0].t) + extra + ')'));
     }
     foot.innerHTML = bits.join(' &nbsp;·&nbsp; ') +
       (view === 'indexed' ? ' &nbsp;·&nbsp; <span class="muted">Kontostart = 100</span>' : '');

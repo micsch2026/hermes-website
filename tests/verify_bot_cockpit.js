@@ -177,6 +177,20 @@ const D = {
     c2.data.datasets[0].data.filter(x => x != null).pop() === 975.35);
   check('C  Live-Ansicht: Label Echtgeld', c2.data.datasets[0].label.includes('Echtgeld'));
 
+  // ── C2: Fußzeile Handelsergebnis (Kapitalbewegungen bereinigt, 30.12.2026) ──
+  const D2 = Object.assign({}, D, { cashflows: [
+    { ctid: '48997285', ts: '2026-10-15T00:00:00+00:00', type: 'EINZAHLUNG', eur: 100 },
+    { ctid: '48997285', ts: '2026-09-01T00:00:00+00:00', type: 'EINZAHLUNG', eur: 999 },
+    { ctid: '47109084', ts: '2026-10-16T00:00:00+00:00', type: 'EINZAHLUNG', eur: 500 },
+  ] });
+  BD.setEquityView('live');
+  BD.renderEquity(D2);
+  const foot2 = elements['f2-equity-summary'].innerHTML;
+  check('C2 Fußzeile: Handel = Rohdifferenz − Flow im Fenster', foot2.includes('Handel -124,65 €'), foot2);
+  BD.renderEquity(D);
+  check('C2 Fußzeile: ohne Flows kein Handel-Zusatz',
+    !elements['f2-equity-summary'].innerHTML.includes('Handel'));
+
   // ── D: Historie ─────────────────────────────────────────────
   BD.config.prefix = 'f3';
   BD.setHistoryFilter('all');
